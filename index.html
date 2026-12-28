@@ -3839,7 +3839,7 @@ function autoEventsFor(people, p) {
       content: "Mất" + (p.gioAm ? " · giỗ " + p.gioAm + " âm lịch" : ""), source: "Tự sinh từ hồ sơ" });
   }
   for (const c of people) {
-    if (c.birth && (c.bloodParentId === p.id || c.otherParentId === p.id)) {
+    if (c.bloodParentId === p.id || c.otherParentId === p.id) {
       out.push({ auto: true, id: "auto-child-" + c.id, year: c.birth, qualifier: "exact",
         calendar: "duong", place: "", personId: c.id,
         tagIds: [c.bloodParentId, c.otherParentId].filter(Boolean), keywordIds: [],
