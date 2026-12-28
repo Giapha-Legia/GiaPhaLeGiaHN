@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<html lang="vi"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, user-scalable=yes">
 <title>Gia phả dòng họ</title><style>@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap');
 *, ::before, ::after{
   --tw-border-spacing-x: 0;
@@ -1844,15 +1844,20 @@ function nextInternalId(people) {
 const COL_PEOPLE = "gia_pha_nguoi";
 const COL_LABELS = "gia_pha_dinh_danh";
 
+let _dulieuPromise = null;
 async function api(action, args) {
-  if (action !== "records.list") throw new Error("Bản chỉ xem: không ghi dữ liệu.");
-  const res = await fetch("dulieu.json?t=" + Date.now(), { cache: "no-store" });
-  if (!res.ok) throw new Error("Không đọc được dulieu.json");
-  const data = await res.json();
-  if (args && args.collection === COL_LABELS)
+  if (action !== "records.list") throw new Error("Bản Người trong họ: chỉ xem, không ghi dữ liệu.");
+  if (!_dulieuPromise) _dulieuPromise = (async () => {
+    const res = await fetch("dulieu.json?t=" + Date.now(), { cache: "no-store" });
+    if (!res.ok) throw new Error("Không đọc được dulieu.json");
+    return res.json();
+  })();
+  const data = await _dulieuPromise;
+  const col = args && args.collection;
+  if (col === COL_LABELS)
     return { records: data.labels ? [{ id: "labels", value: data.labels, created_at: data.exportedAt || "" }] : [] };
-  const people = Array.isArray(data.people) ? data.people : [];
-  return { records: people.map((p, i) => ({ id: "d" + i, value: p })) };
+  const arr = col === COL_EVENTS ? data.events : col === COL_KEYWORDS ? data.keywords : data.people;
+  return { records: (Array.isArray(arr) ? arr : []).map((x, i) => ({ id: "d" + i, value: x })) };
 }
 function personValue(p) {
   const rest = { ...(p ) };
@@ -2142,7 +2147,7 @@ function PersonPicker(props
   );
 }
 
-/* Ô sửa tên dòng họ trong tiêu đề, chỉ hiện ở chế độ Quản trị. */
+/* Ô sửa tên dòng họ trong tiêu đề, chỉ hiện ở chế độ Quản phả. */
 function FamilyNameEditor(props
 
 ) {
@@ -2195,6 +2200,9 @@ const emptyParentInput = () => ({ name: "" });
 
 function App() {
   const [people, setPeople] = useState(() => samplePeople());
+  const [events, setEvents] = useState([]);
+  const [eventSignal, setEventSignal] = useState(0);
+  const [keywords, setKeywords] = useState(() => seedKeywords());
   const [labels, setLabels] = useState(DEFAULT_LABELS);
   const [savedLabels, setSavedLabels] = useState(DEFAULT_LABELS);
   const [status, setStatus] = useState("loading");
@@ -2262,10 +2270,16 @@ function App() {
     let alive = true;
     (async () => {
       try {
-        const [pData, lData] = await Promise.all([
+        const [pData, lData, eData, kData] = await Promise.all([
           api("records.list", { collection: COL_PEOPLE }),
           api("records.list", { collection: COL_LABELS }),
+          api("records.list", { collection: COL_EVENTS }),
+          api("records.list", { collection: COL_KEYWORDS }),
         ]);
+        const evRecords = Array.isArray(eData && eData.records) ? eData.records : [];
+        setEvents(evRecords.map((r) => ({ ...r.value, recordId: String(r.id) })).filter((e) => e && e.id));
+        const kwRecords = Array.isArray(kData && kData.records) ? kData.records : [];
+        if (kwRecords.length > 0) setKeywords(kwRecords.map((r) => ({ ...r.value, recordId: String(r.id) })).filter((k) => k && k.id));
         if (!alive) return;
         const records = Array.isArray(_optionalChain([pData, 'optionalAccess', _54 => _54.records])) ? pData.records : [];
         const loaded = records
@@ -2300,6 +2314,41 @@ function App() {
   }, []);
 
   const flash = (msg) => setMessage(msg);
+  const saveEvent = async (e) => {
+    const ev = { ...e, id: e.id || "E" + Date.now().toString(36) };
+    try {
+      if (ev.recordId) {
+        await api("records.replace", { collection: COL_EVENTS, id: ev.recordId, value: eventValue(ev) });
+        setEvents((list) => list.map((x) => x.id === ev.id ? ev : x));
+      } else {
+        const created = await api("records.create", { collection: COL_EVENTS, value: eventValue(ev) });
+        setEvents((list) => [...list, { ...ev, recordId: created && created.id ? String(created.id) : undefined }]);
+      }
+      flash("Đã lưu sự kiện.");
+    } catch (err) { flash("Chưa lưu được sự kiện; thử lại sau."); }
+  };
+  const deleteEvent = async (e) => {
+    try {
+      if (e.recordId) await api("records.delete", { collection: COL_EVENTS, id: e.recordId });
+      setEvents((list) => list.filter((x) => x.id !== e.id));
+      flash("Đã xóa sự kiện.");
+    } catch (err) { flash("Chưa xóa được sự kiện."); }
+  };
+  const saveKeyword = async (kw) => {
+    try {
+      // Lần đầu bổ sung: lưu cả từ điển gieo ban đầu để không mất khi tải lại
+      const base = keywords.some((k) => k.recordId) ? keywords : keywords;
+      const saved = [];
+      for (const k of base) {
+        if (k.recordId) { saved.push(k); continue; }
+        const c = await api("records.create", { collection: COL_KEYWORDS, value: keywordValue(k) });
+        saved.push({ ...k, recordId: c && c.id ? String(c.id) : undefined });
+      }
+      const created = await api("records.create", { collection: COL_KEYWORDS, value: keywordValue(kw) });
+      setKeywords([...saved, { ...kw, recordId: created && created.id ? String(created.id) : undefined }]);
+      flash("Đã thêm keyword vào từ điển: " + kw.name);
+    } catch (err) { setKeywords((list) => [...list, kw]); }
+  };
 
   /** Tạo record cho những người chưa có record (vd dữ liệu mẫu) trước khi sửa. */
   async function ensurePersisted(list) {
@@ -2831,6 +2880,9 @@ function App() {
       },
       title: `Thêm con cho ${codeName(people, parent)}`,
       isNew: true,
+      childContext: { bloodParentId: parent.id, otherParentId: _optionalChain([firstSpouse, 'optionalAccess', _89 => _89.id]),
+        birthOrder: (kids.reduce((acc, k) => Math.max(acc, _nullishCoalesce(k.birthOrder, () => ( 0))), 0) || 0) + 1,
+        stepParentId: _optionalChain([firstSpouse, 'optionalAccess', _89 => _89.id]) },
     });
   };
   /** Thêm con chung khi đang chọn vợ/chồng: huyết thống theo người trong họ, còn lại là vợ/chồng này. */
@@ -2845,6 +2897,9 @@ function App() {
       },
       title: `Thêm con cho ${codeName(people, partner)} và ${spouse.name}`,
       isNew: true,
+      childContext: { bloodParentId: partner.id, otherParentId: spouse.id,
+        birthOrder: (kids.reduce((acc, k) => Math.max(acc, _nullishCoalesce(k.birthOrder, () => ( 0))), 0) || 0) + 1,
+        stepParentId: spouse.id },
     });
   };
   const addStepChild = (spouse) => openDraft({
@@ -2984,9 +3039,32 @@ function App() {
     setScreen("app");
     void reloadPeople();
   };
-  const openPasswordScreen = () => {};
-  const backToChoose = () => {};
-  const enterAdmin = () => {};
+  const openPasswordScreen = () => {
+    setPassword("");
+    setPasswordError("");
+    setScreen("password");
+  };
+  const backToChoose = () => {
+    setPassword("");
+    setPasswordError("");
+    setScreen("app");
+  };
+  const enterAdmin = () => {
+    if (!password.trim()) {
+      setPasswordError("Nhập mật khẩu để vào quản phả.");
+      return;
+    }
+    if (true) {
+      setPasswordError("Mật khẩu quản phả chưa đúng.");
+      return;
+    }
+    setMode("admin");
+    resetViewState();
+    void reloadPeople();
+    setPassword("");
+    setPasswordError("");
+    setScreen("app");
+  };
   const buildDiagramSvg = () => {
     const el = document.querySelector('[data-gia-pha-diagram="1"]') ;
     if (!el) { flash("Chưa có sơ đồ đang hiển thị để xuất."); return null; }
@@ -3139,7 +3217,7 @@ function App() {
   };
 
   /** Mỗi lần mở/tải lại app đều bắt đầu từ màn hình chọn chế độ giống hệt
-   *  nhau: đặt lại mọi trạng thái phiên (vai trò, màn hình, mã vào, người đã
+   *  nhau: đặt lại mọi trạng thái phiên (vai trò, màn hình, mật khẩu, người đã
    *  chọn, kết quả tra cứu, vùng Option, vùng thông tin dưới cùng, biểu mẫu…).
    *  Chỉ dữ liệu gia phả và tên dòng họ đã lưu là giữ nguyên. Chạy khi mount
    *  và khi trang được khôi phục từ bộ nhớ đệm của trình duyệt (pageshow),
@@ -3161,7 +3239,16 @@ function App() {
     resetSession();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  /* Mỗi lần mở lại, đặt lại trạng thái phiên về sơ đồ toàn bộ. */
+  /* Trang ban đầu (Title trên cùng + hai option Người trong họ / Quản phả kèm
+     Hint) là trạng thái bắt buộc mỗi lần app được mở lại, kể cả khi trình
+     duyệt khôi phục trang từ bộ nhớ đệm (bfcache) mà không tải lại:
+     - pageshow, kể cả event.persisted = true -> đặt lại toàn bộ trạng thái
+       phiên về trang ban đầu (chưa chọn vai trò, xóa người đã chọn, kết quả
+       tra cứu, vùng Option, bảng thông tin).
+     - visibilitychange sang hidden và pagehide -> đặt lại ngay khi trang bị
+       ẩn/đóng, để lần mở sau luôn thấy trang ban đầu.
+     Vai trò và trạng thái phiên không lưu vào localStorage, sessionStorage
+     hay records; chỉ dữ liệu gia phả và tên dòng họ được lưu bền. */
   useEffect(() => {
     const onPageShow = () => resetSession();
     const onPageHide = () => resetSession();
@@ -3179,7 +3266,7 @@ function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const isAdmin = mode === "admin";
+  const isAdmin = false; // Bản Người trong họ: chỉ xem
   const familyTitle = `Gia phả dòng họ ${_optionalChain([labels, 'access', _100 => _100.familyName, 'optionalAccess', _101 => _101.trim, 'call', _102 => _102()]) ? labels.familyName.trim() : "......."}`;
   // Gốc cao nhất (sinh sớm nhất) vẽ trên cùng; sau khi bổ sung phía trên,
   // người mới là gốc duy nhất của nhánh nên nằm ở đầu nhánh trên cùng.
@@ -3238,7 +3325,65 @@ function App() {
       style: { boxSizing: "border-box", paddingTop: "var(--safe-area-inset-top)", paddingBottom: screen === "app" && infoId ? (infoCollapsed ? 84 : 440) : 0 },}
 
       , React.createElement('div', { className: "mx-auto w-full max-w-6xl px-3 pb-14 pt-4 sm:px-5"      ,}
-      , screen !== "app" ? null : (        React.createElement(React.Fragment, null
+      , screen !== "app" ? (
+        React.createElement(React.Fragment, null
+          , React.createElement('h1', { className: "sr-only",}, screen === "choose" ? "Chọn chế độ xem gia phả" : "Nhập mật khẩu quản phả")
+          , React.createElement('p', { className: "mt-2 text-center text-[clamp(1.35rem,5.5vw,2rem)] font-extrabold leading-tight text-[var(--green-dark)] [overflow-wrap:anywhere]"      ,}
+            , familyTitle
+          )
+          , screen === "choose" ? (
+            React.createElement('div', { className: "mx-auto mt-8 max-w-xl space-y-4"   ,}
+              , React.createElement('button', { type: "button", onClick: enterMember,
+                className: "block min-h-[96px] w-full rounded-2xl border-2 border-[var(--green)] bg-[var(--green)] px-5 py-4 text-center text-white shadow-sm"           ,}
+                , React.createElement('span', { className: "flex items-center justify-center gap-2 text-xl font-extrabold sm:text-2xl"      ,}
+                  , React.createElement(Users, { size: 26,} ), " Người trong họ"
+                )
+                , React.createElement('span', { className: "mt-1.5 block text-[15px] font-medium leading-relaxed text-[#dcead9]"     ,}, "Nhấn để xem gia phả, không cần mật khẩu"
+
+                )
+              )
+              , React.createElement('button', { type: "button", onClick: openPasswordScreen,
+                className: "block min-h-[96px] w-full rounded-2xl border-2 border-[var(--line)] bg-white px-5 py-4 text-center text-[var(--green-dark)] shadow-sm"           ,}
+                , React.createElement('span', { className: "flex items-center justify-center gap-2 text-xl font-extrabold sm:text-2xl"      ,}
+                  , React.createElement(Settings2, { size: 26,} ), " Quản phả"
+                )
+                , React.createElement('span', { className: "mt-1.5 block text-[15px] font-medium leading-relaxed text-[var(--muted)]"     ,}, "Dành cho người quản phả, nhập mật khẩu để sửa dữ liệu"
+
+                )
+              )
+            )
+          ) : (
+            React.createElement('section', { className: "mx-auto mt-8 max-w-xl rounded-2xl border border-[var(--line)] bg-white p-5"       ,}
+              , React.createElement('h2', { className: "text-xl font-extrabold text-[var(--green-dark)]"  ,}, "Nhập mật khẩu quản phả"    )
+              , React.createElement('p', { className: "mt-1 text-[15px] leading-relaxed text-[var(--muted)]"   ,}, "Dành cho người quản phả, nhập mật khẩu để sửa dữ liệu"
+
+              )
+              , React.createElement('label', { className: "mt-4 block" ,}
+                , React.createElement('span', { className: "mb-1 block text-[15px] font-semibold"   ,}, "Mật khẩu" )
+                , React.createElement('input', { type: "password", 'aria-label': "Mật khẩu quản phả"   , value: password, autoComplete: "off",
+                  onChange: (e) => { setPassword(e.target.value); setPasswordError(""); },
+                  onKeyDown: (e) => { if (e.key === "Enter") enterAdmin(); },
+                  placeholder: "Nhập mật khẩu"  ,
+                  className: "min-h-[52px] w-full rounded-lg border border-[var(--line)] bg-white px-3 py-2.5 text-base placeholder:text-[var(--muted)]"         ,} )
+              )
+              , passwordError && (
+                React.createElement('p', { role: "alert", className: "mt-2 text-[15px] font-medium text-[var(--danger)]"   ,}, passwordError)
+              )
+              , React.createElement('div', { className: "mt-4 grid grid-cols-2 gap-2"   ,}
+                , React.createElement('button', { type: "button", onClick: backToChoose,
+                  className: "min-h-[54px] rounded-lg border-2 border-[var(--line)] bg-white text-base font-bold"      ,}, "Quay lại"
+
+                )
+                , React.createElement('button', { type: "button", onClick: enterAdmin,
+                  className: "min-h-[54px] rounded-lg bg-[var(--green)] text-base font-bold text-white"     ,}, "Vào quản phả"
+
+                )
+              )
+            )
+          )
+        )
+      ) : (
+        React.createElement(React.Fragment, null
         /* Hai nút neo cố định ở mép trên cùng; khoảng trống giữ chỗ, tiêu đề ở dưới và cuộn đi */
         , React.createElement('div', { 'aria-hidden': true, style: { height: "66px" } })
         , React.createElement('div', { 'data-safe-area-sticky-top': "true",
@@ -3289,6 +3434,7 @@ function App() {
         )
 
         , React.createElement('div', { className: "mt-2 flex flex-wrap items-center gap-2"    ,}
+          , null
           , React.createElement('button', { type: "button", onClick: exportDiagramPng,
             className: "inline-flex min-h-[52px] items-center gap-1.5 rounded-lg border-2 border-[var(--green)] bg-white px-4 text-base font-bold text-[var(--green-dark)]"           ,}
             , React.createElement(Download, { size: 18,} ), " Xuất Sơ đồ gia phả ra file ảnh"
@@ -3305,7 +3451,7 @@ function App() {
             )
 
         , isAdmin && (
-          React.createElement('p', { className: "mt-3 rounded-lg bg-[var(--surface-2)] px-3 py-2 text-[15px] leading-relaxed"      ,}, "Chế độ quản trị: nhấn ô một người để sửa, thêm con, thêm vợ/chồng, thêm con riêng, thêm anh, chị, em, thêm cha, mẹ hoặc xóa ngay ở vùng thông tin dưới cùng. Kiểm tra dữ liệu, xuất/nhập và sao lưu nằm trong khu quản trị bên dưới sơ đồ."
+          React.createElement('p', { className: "mt-3 rounded-lg bg-[var(--surface-2)] px-3 py-2 text-[15px] leading-relaxed"      ,}, "Chế độ quản phả: nhấn ô một người để sửa, thêm con, thêm vợ/chồng, thêm con riêng, thêm anh, chị, em, thêm cha, mẹ hoặc xóa ngay ở vùng thông tin dưới cùng. Kiểm tra dữ liệu, xuất/nhập và sao lưu nằm trong khu quản phả bên dưới sơ đồ."
 
 
 
@@ -3467,13 +3613,13 @@ function App() {
               },
               onExportData: () => {
                 downloadFile("dulieu.json",
-                  JSON.stringify({ exportedAt: todayStr(), people: people.map(personValue), labels: { levels: labels.levels, branches: labels.branches, familyName: _nullishCoalesce(labels.familyName, () => ( "")) } }, null, 2),
+                  JSON.stringify({ exportedAt: todayStr(), people: people.map(personValue), events: events.map(eventValue), keywords: keywords.map(keywordValue), labels: { levels: labels.levels, branches: labels.branches, familyName: _nullishCoalesce(labels.familyName, () => ( "")) } }, null, 2),
                   "application/json");
                 flash("Đã xuất dulieu.json (bản chạy cho link chỉ xem).");
               },
               onBackup: () => {
                 downloadFile(`gia-pha-sao-luu-${todayStr()}.json`,
-                  JSON.stringify({ exportedAt: todayStr(), people: people.map(personValue), labels: { levels: labels.levels, branches: labels.branches, familyName: _nullishCoalesce(labels.familyName, () => ( "")) } }, null, 2),
+                  JSON.stringify({ exportedAt: todayStr(), people: people.map(personValue), events: events.map(eventValue), keywords: keywords.map(keywordValue), labels: { levels: labels.levels, branches: labels.branches, familyName: _nullishCoalesce(labels.familyName, () => ( "")) } }, null, 2),
                   "application/json");
                 flash(`Đã tải bản sao lưu ngày ${todayStr()}.`);
               },
@@ -3517,14 +3663,14 @@ function App() {
         , detail && (
           React.createElement('div', { ref: detailRef,}
           , React.createElement(DetailPanel, {
-            people: people, labels: labels, person: detail, isAdmin: isAdmin,
+            people: people, labels: labels, person: detail, isAdmin: isAdmin, events: events, keywords: keywords, onSaveEvent: saveEvent, onDeleteEvent: deleteEvent, onSaveKeyword: saveKeyword,
             onClose: () => setDetailId(null),
             selectedIndex: selectedIds.indexOf(detail.id),
             onToggleSelect: () => toggleSelect(detail.id),
             onSelectPerson: setDetailId,
             onEdit: () => editPerson(detail),
             onAddSpouse: () => addSpouse(detail),
-            onAddChild: () => addChild(detail),
+            onAddChild: kindOf(detail) === "spouse" ? () => addChildOfSpouse(detail) : () => addChild(detail),
             onAddStepChild: () => addStepChild(detail),
             onSupplement: () => supplementAbove(detail),
             onDelete: () => setConfirm({ kind: "delete", id: detail.id }),
@@ -3622,7 +3768,7 @@ function App() {
       /* Vùng thông tin dưới cùng: hiện khi nhấn vào ô người nào ở bất kỳ sơ đồ nào */
       , infoPerson && (
         React.createElement(InfoBar, {
-          people: people, person: infoPerson, collapsed: infoCollapsed,
+          people: people, person: infoPerson, collapsed: infoCollapsed, events: events, keywords: keywords, onSaveEvent: saveEvent, onDeleteEvent: deleteEvent, onSaveKeyword: saveKeyword, eventSignal: eventSignal, onAddEvent: () => setEventSignal((s) => s + 1),
           selectedIndex: selectedIds.indexOf(infoPerson.id),
           onToggleCollapse: () => setInfoCollapsed((c) => !c),
           onClose: () => setInfoId(null),
@@ -3648,6 +3794,262 @@ function App() {
    Nhấn vào ô người nào ở bất kỳ sơ đồ nào thì hiện thông tin của người đó
    ở vùng dính đáy màn hình. Không hiện mã nội bộ, không hiện bố dượng/mẹ kế. */
 
+/* ================= Timeline & từ điển keyword sự kiện =================
+   Sự kiện nhập tay: {id, year, month, day, qualifier, calendar, place,
+   personId (người thực hiện chính), tagIds[], keywordIds[], content, source}
+   Keyword: {id, name, parentId, synonyms[], hidden} — hai cấp: nhóm cha > keyword.
+   Sự kiện tự sinh (sinh/mất) không lưu, sinh từ hồ sơ người. */
+const COL_EVENTS = "gia_pha_su_kien";
+const COL_KEYWORDS = "gia_pha_tu_dien";
+function seedKeywords() {
+  const rows = [
+    ["Đời sống", null, ""], ["sinh", "Đời sống", "ra đời,chào đời"], ["mất", "Đời sống", "qua đời,tạ thế"],
+    ["cưới", "Đời sống", "kết hôn,lấy vợ,lấy chồng,thành hôn"], ["sinh con", "Đời sống", "có con"],
+    ["Học tập", null, ""], ["học tập", "Học tập", "đi học,học"], ["đỗ đạt", "Học tập", "thi đỗ,đậu,tốt nghiệp"],
+    ["Nghề nghiệp", null, ""], ["nghề nghiệp", "Nghề nghiệp", "đi làm,công việc,lập nghiệp"],
+    ["Nơi ở", null, ""], ["chuyển nơi ở", "Nơi ở", "di cư,chuyển nhà,xa quê,về quê"],
+    ["Quân ngũ", null, ""], ["quân ngũ", "Quân ngũ", "đi bộ đội,nhập ngũ"], ["hy sinh", "Quân ngũ", "liệt sĩ"],
+    ["Sức khỏe", null, ""], ["bệnh tật", "Sức khỏe", "ốm,bệnh"],
+    ["Dòng họ", null, ""], ["xây dựng", "Dòng họ", "xây nhà,xây nhà thờ họ"], ["giỗ chạp", "Dòng họ", "giỗ"],
+    ["vinh danh", "Dòng họ", "phong tặng,khen thưởng"], ["Khác", null, ""], ["khác", "Khác", ""],
+  ];
+  const ids = {};
+  return rows.map((r, i) => {
+    const id = "K" + String(i + 1).padStart(3, "0");
+    ids[r[0]] = id;
+    return { id, name: r[0], parentId: r[1] ? ids[r[1]] : null,
+      synonyms: r[2] ? r[2].split(",") : [], hidden: false };
+  });
+}
+const normText = (s) => String(s || "").toLowerCase().normalize("NFD")
+  .replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").trim();
+function eventValue(e) { const { recordId, ...rest } = e; return rest; }
+function keywordValue(k) { const { recordId, ...rest } = k; return rest; }
+function autoEventsFor(people, p) {
+  const out = [];
+  const parents = [p.bloodParentId, p.otherParentId].filter(Boolean);
+  if (p.birth) out.push({ auto: true, id: "auto-birth-" + p.id, year: p.birth, qualifier: "exact",
+    calendar: "duong", place: "", personId: p.id, tagIds: parents, keywordIds: [],
+    content: "Sinh" + (p.adopted ? " (con nuôi)" : ""), source: "Tự sinh từ hồ sơ" });
+  if (p.death) {
+    const tags = kindOf(p) === "spouse" && p.spouseOfId ? [p.spouseOfId]
+      : spousesOf(people, p.id).map((s) => s.id);
+    out.push({ auto: true, id: "auto-death-" + p.id, year: p.death, qualifier: "exact",
+      calendar: "duong", place: "", personId: p.id, tagIds: tags, keywordIds: [],
+      content: "Mất" + (p.gioAm ? " · giỗ " + p.gioAm + " âm lịch" : ""), source: "Tự sinh từ hồ sơ" });
+  }
+  for (const c of people) {
+    if (c.birth && (c.bloodParentId === p.id || c.otherParentId === p.id)) {
+      out.push({ auto: true, id: "auto-child-" + c.id, year: c.birth, qualifier: "exact",
+        calendar: "duong", place: "", personId: c.id,
+        tagIds: [c.bloodParentId, c.otherParentId].filter(Boolean), keywordIds: [],
+        content: "Sinh con: " + c.name, source: "Tự sinh từ hồ sơ" });
+    }
+  }
+  return out;
+}
+function TimelinePanel(props) {
+  const { people, person: p, events, keywords, isAdmin } = props;
+  const m = mapOf(people);
+  const [openState, setOpenState] = useState(false);
+  const open = props.open !== undefined ? props.open : openState;
+  const setOpen = props.onToggleOpen ? (val) => props.onToggleOpen(val) : setOpenState;
+  const [form, setForm] = useState(null);
+  const [kwQ, setKwQ] = useState("");
+  const [newKwParent, setNewKwParent] = useState("");
+  const [tagQ, setTagQ] = useState("");
+  const kwById = new Map(keywords.map((k) => [k.id, k]));
+  const groups = keywords.filter((k) => !k.parentId && !k.hidden);
+  const mine = events.filter((e) => e.personId === p.id || (e.tagIds || []).includes(p.id));
+  const all = [...autoEventsFor(people, p), ...mine]
+    .sort((a, b) => (a.year || 9999) - (b.year || 9999) || (a.month || 0) - (b.month || 0) || (a.day || 0) - (b.day || 0));
+  const places = [...new Set(events.map((e) => e.place).filter(Boolean))];
+  const inp = { width: "100%", minHeight: 44, border: "1px solid var(--line)", borderRadius: 8, padding: "8px 10px", fontSize: 15, background: "#fff" };
+  const lbl = { display: "block", fontWeight: 700, fontSize: 14, margin: "10px 0 4px" };
+  const chip = (on) => ({ border: "1px solid var(--green)", borderRadius: 999, padding: "5px 11px", fontSize: 14,
+    background: on ? "var(--green)" : "#fff", color: on ? "#fff" : "var(--green-dark)", cursor: "pointer", minHeight: 36 });
+  const timeLabel = (e) => {
+    const q = e.qualifier === "khoang" ? "khoảng " : e.qualifier === "truoc" ? "trước " : e.qualifier === "sau" ? "sau " : "";
+    const d = e.day && e.month ? e.day + "/" + e.month + "/" : e.month ? e.month + "/" : "";
+    return q + d + (e.year || "?") + (e.calendar === "am" ? " âm lịch" : "");
+  };
+  useEffect(() => { if (props.eventSignal) startForm(null); }, [props.eventSignal]);
+  const startForm = (e) => setForm(e ? { ...e, tagIds: [...(e.tagIds || [])], tagNames: [...(e.tagNames || [])], keywordIds: [...(e.keywordIds || [])] }
+    : { id: "", year: "", month: "", day: "", qualifier: "exact", calendar: "duong", place: "",
+        personId: p.id, tagIds: [], tagNames: [], keywordIds: [], content: "", source: "" });
+  const warnings = [];
+  if (form && form.year) {
+    const main = m.get(form.personId);
+    if (main && main.birth && +form.year < main.birth) warnings.push("Năm sự kiện trước năm sinh của người thực hiện (" + main.birth + ").");
+    if (main && main.death && +form.year > main.death) warnings.push("Năm sự kiện sau năm mất của người thực hiện (" + main.death + ").");
+  }
+  const suggested = form && form.content ? keywords.filter((k) => k.parentId && !k.hidden
+    && !form.keywordIds.includes(k.id)
+    && [k.name, ...(k.synonyms || [])].some((w) => w && normText(form.content).includes(normText(w)))) : [];
+  const save = async () => {
+    if (!form.year || !form.content.trim()) { alert("Cần nhập năm và nội dung sự kiện."); return; }
+    await props.onSaveEvent({ ...form, year: +form.year,
+      month: form.month ? +form.month : undefined, day: form.day ? +form.day : undefined,
+      place: form.place.trim(), content: form.content.trim(), source: (form.source || "").trim() });
+    setForm(null);
+  };
+  const addKeyword = async () => {
+    const name = kwQ.trim(); if (!name) return;
+    const dup = keywords.find((k) => normText(k.name) === normText(name)
+      || (k.synonyms || []).some((s) => normText(s) === normText(name)));
+    if (dup) { alert("Đã có keyword tương tự: " + dup.name); return; }
+    const max = keywords.reduce((a, k) => Math.max(a, parseInt(String(k.id).slice(1)) || 0), 0);
+    const kw = { id: "K" + String(max + 1).padStart(3, "0"), name,
+      parentId: newKwParent || (groups[groups.length - 1] || {}).id || null, synonyms: [], hidden: false };
+    await props.onSaveKeyword(kw);
+    setForm({ ...form, keywordIds: [...form.keywordIds, kw.id] });
+    setKwQ("");
+  };
+  return React.createElement("div", { style: { marginTop: 12, borderTop: "1px solid var(--line)", paddingTop: 10 } },
+    React.createElement("button", { type: "button", onClick: () => setOpen(!open),
+      style: { fontWeight: 800, fontSize: 16, color: "var(--green-dark)", minHeight: 44 } },
+      (open ? "▾ " : "▸ ") + "Dòng thời gian (" + all.length + " sự kiện)"),
+    open && React.createElement("div", null,
+      all.length === 0 && React.createElement("p", { style: { fontSize: 15 } }, "Chưa có sự kiện nào."),
+      all.map((e) => {
+        const main = m.get(e.personId);
+        const isMain = e.personId === p.id;
+        return React.createElement("div", { key: e.id,
+          style: { display: "flex", gap: 10, padding: "8px 0", borderBottom: "1px dashed var(--line)", opacity: isMain ? 1 : 0.75 } },
+          React.createElement("div", { style: { flex: "0 0 92px", fontWeight: 800, color: "var(--green-dark)", fontSize: 14 } }, timeLabel(e)),
+          React.createElement("div", { style: { flex: 1, fontSize: 15, lineHeight: 1.45 } },
+            React.createElement("div", null,
+              main && e.content.includes(main.name)
+                ? (() => { const idx = e.content.indexOf(main.name); return React.createElement(React.Fragment, null,
+                    e.content.slice(0, idx),
+                    React.createElement("button", { type: "button", onClick: () => props.onSelectPerson(main.id),
+                      style: { fontWeight: 700, textDecoration: "underline dotted", color: "var(--green-dark)" } }, main.name),
+                    e.content.slice(idx + main.name.length),
+                    !isMain ? " (liên quan)" : null); })()
+                : React.createElement(React.Fragment, null, e.content,
+                    !isMain && main ? React.createElement("span", null, " — của ",
+                      React.createElement("button", { type: "button", onClick: () => props.onSelectPerson(main.id),
+                        style: { fontWeight: 700, textDecoration: "underline dotted" } }, main.name), " (liên quan)") : null)),
+            e.place ? React.createElement("div", { style: { color: "var(--muted)", fontSize: 14 } }, "📍 " + e.place) : null,
+            ((e.tagIds || []).filter((id) => id !== p.id && m.get(id)).length > 0 || (e.tagNames || []).length > 0)
+              ? React.createElement("div", { style: { fontSize: 14 } }, "Liên quan: ",
+                  (e.tagIds || []).filter((id) => id !== p.id && m.get(id)).map((id) =>
+                    React.createElement("button", { key: id, type: "button", onClick: () => props.onSelectPerson(id),
+                      style: { marginRight: 8, fontWeight: 600, textDecoration: "underline dotted" } }, m.get(id).name)),
+                  (e.tagNames || []).map((n) => React.createElement("span", { key: n, style: { marginRight: 8 } }, n + " (ngoài họ)")))
+              : null,
+            (e.keywordIds || []).length > 0 ? React.createElement("div", { style: { marginTop: 3 } },
+              e.keywordIds.map((id) => kwById.get(id) ? React.createElement("span", { key: id,
+                style: { display: "inline-block", border: "1px solid var(--green)", borderRadius: 999, padding: "1px 9px", fontSize: 13, marginRight: 6, color: "var(--green-dark)" } },
+                (kwById.get(id).parentId && kwById.get(kwById.get(id).parentId)
+                  ? kwById.get(kwById.get(id).parentId).name + " › " : "") + kwById.get(id).name) : null)) : null,
+            e.source && !e.auto ? React.createElement("div", { style: { color: "var(--muted)", fontSize: 13 } }, "Nguồn: " + e.source) : null,
+            isAdmin && !e.auto ? React.createElement("div", { style: { marginTop: 4 } },
+              React.createElement("button", { type: "button", onClick: () => startForm(e), style: { marginRight: 14, fontWeight: 700, minHeight: 36 } }, "Sửa"),
+              React.createElement("button", { type: "button", style: { fontWeight: 700, color: "var(--danger)", minHeight: 36 },
+                onClick: () => { if (confirm("Xóa sự kiện này?")) props.onDeleteEvent(e); } }, "Xóa")) : null));
+      }),
+      isAdmin && form && React.createElement("div", { style: { position: "fixed", inset: 0, zIndex: 60, overflowY: "auto", background: "rgba(0,0,0,0.45)", padding: "16px 12px 24px" } }, React.createElement("div", { style: { maxWidth: 640, margin: "0 auto", border: "2px solid var(--green)", borderRadius: 12, padding: 14, background: "#fff" } },
+        React.createElement("div", { style: { fontWeight: 800, fontSize: 16 } }, form.id ? "Sửa sự kiện" : "Thêm sự kiện"),
+        React.createElement("label", { style: lbl }, "1. Thời gian"),
+        React.createElement("div", { style: { display: "flex", gap: 6 } },
+          React.createElement("input", { style: inp, inputMode: "numeric", placeholder: "Năm *", value: form.year,
+            onChange: (ev) => setForm({ ...form, year: ev.target.value.replace(/[^0-9]/g, "") }) }),
+          React.createElement("input", { style: inp, inputMode: "numeric", placeholder: "Tháng", value: form.month || "",
+            onChange: (ev) => setForm({ ...form, month: ev.target.value.replace(/[^0-9]/g, "") }) }),
+          React.createElement("input", { style: inp, inputMode: "numeric", placeholder: "Ngày", value: form.day || "",
+            onChange: (ev) => setForm({ ...form, day: ev.target.value.replace(/[^0-9]/g, "") }) })),
+        React.createElement("div", { style: { display: "flex", gap: 6, marginTop: 6 } },
+          React.createElement("select", { style: inp, value: form.qualifier, onChange: (ev) => setForm({ ...form, qualifier: ev.target.value }) },
+            React.createElement("option", { value: "exact" }, "Đúng năm"), React.createElement("option", { value: "khoang" }, "Khoảng"),
+            React.createElement("option", { value: "truoc" }, "Trước"), React.createElement("option", { value: "sau" }, "Sau")),
+          React.createElement("select", { style: inp, value: form.calendar, onChange: (ev) => setForm({ ...form, calendar: ev.target.value }) },
+            React.createElement("option", { value: "duong" }, "Dương lịch"), React.createElement("option", { value: "am" }, "Âm lịch"))),
+        React.createElement("label", { style: lbl }, "2. Địa điểm"),
+        React.createElement("input", { style: inp, list: "gp-places", placeholder: "Làng, xã, tỉnh…", value: form.place,
+          onChange: (ev) => setForm({ ...form, place: ev.target.value }) }),
+        React.createElement("datalist", { id: "gp-places" }, places.map((x) => React.createElement("option", { key: x, value: x }))),
+        React.createElement("label", { style: lbl }, "3. Con người — người thực hiện chính"),
+        React.createElement("select", { style: inp, value: form.personId, onChange: (ev) => setForm({ ...form, personId: ev.target.value }) },
+          people.map((x) => React.createElement("option", { key: x.id, value: x.id }, x.name + (x.birth ? " (" + x.birth + ")" : "")))),
+        React.createElement("label", { style: lbl }, "Tag người liên quan"),
+        React.createElement("input", { style: inp, placeholder: "Tìm người trong họ, hoặc gõ tên người ngoài họ…", value: tagQ, onChange: (ev) => setTagQ(ev.target.value) }),
+        (form.tagNames || []).length > 0 && React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6 } },
+          form.tagNames.map((n) => React.createElement("button", { key: n, type: "button",
+            style: { ...chip(false), borderStyle: "dashed" }, title: "Người ngoài họ — bấm để gỡ tag",
+            onClick: () => setForm({ ...form, tagNames: form.tagNames.filter((x) => x !== n) }) },
+            n + " (ngoài họ) ✕"))),
+        tagQ.trim() && !(form.tagNames || []).some((n) => normText(n) === normText(tagQ))
+          && React.createElement("button", { type: "button",
+            style: { marginTop: 6, minHeight: 42, padding: "0 14px", borderRadius: 8, border: "1px dashed var(--green)", fontWeight: 700, background: "#fff", fontSize: 14 },
+            onClick: () => { setForm({ ...form, tagNames: [...(form.tagNames || []), tagQ.trim()] }); setTagQ(""); } },
+            "+ Tag người ngoài họ: " + tagQ.trim()),
+        tagQ.trim() && [...new Set(events.flatMap((e) => e.tagNames || []))]
+            .filter((n) => normText(n).includes(normText(tagQ)) && !(form.tagNames || []).includes(n)).length > 0
+          && React.createElement("div", { style: { marginTop: 6, fontSize: 14 } }, "Người ngoài họ đã tag trước đây: ",
+            [...new Set(events.flatMap((e) => e.tagNames || []))]
+              .filter((n) => normText(n).includes(normText(tagQ)) && !(form.tagNames || []).includes(n))
+              .map((n) => React.createElement("button", { key: n, type: "button", style: { ...chip(false), borderStyle: "dashed", marginRight: 6 },
+                onClick: () => { setForm({ ...form, tagNames: [...(form.tagNames || []), n] }); setTagQ(""); } }, "+ " + n))),
+        form.tagIds.length > 0 && React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6 } },
+          form.tagIds.filter((id) => m.get(id)).map((id) => React.createElement("button", { key: id, type: "button",
+            style: chip(true), title: "Bấm để gỡ tag",
+            onClick: () => setForm({ ...form, tagIds: form.tagIds.filter((x) => x !== id) }) },
+            m.get(id).name + " ✕"))),
+        tagQ.trim() && React.createElement("div", { style: { maxHeight: 150, overflowY: "auto", marginTop: 4 } },
+          people.filter((x) => x.id !== form.personId && normText(x.name).includes(normText(tagQ)))
+            .slice(0, 30).map((x) => React.createElement("label", { key: x.id,
+              style: { display: "flex", gap: 8, alignItems: "center", minHeight: 38, fontSize: 15 } },
+              React.createElement("input", { type: "checkbox", checked: form.tagIds.includes(x.id),
+                onChange: (ev) => setForm({ ...form, tagIds: ev.target.checked
+                  ? [...form.tagIds, x.id] : form.tagIds.filter((id) => id !== x.id) }) }),
+              x.name + (x.birth ? " (" + x.birth + ")" : "")))),
+        React.createElement("label", { style: lbl }, "4. Nội dung"),
+        React.createElement("textarea", { style: { ...inp, minHeight: 70 }, placeholder: "Kể sự kiện trong một hai câu *", value: form.content,
+          onChange: (ev) => setForm({ ...form, content: ev.target.value }) }),
+        suggested.length > 0 && React.createElement("div", { style: { marginTop: 6, fontSize: 14 } }, "Gợi ý keyword: ",
+          suggested.map((k) => React.createElement("button", { key: k.id, type: "button", style: { ...chip(false), marginRight: 6 },
+            onClick: () => setForm({ ...form, keywordIds: [...form.keywordIds, k.id] }) }, "+ " + k.name))),
+        React.createElement("label", { style: lbl }, "Keyword"),
+        form.keywordIds.length > 0 && React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 6 } },
+          form.keywordIds.map((id) => kwById.get(id) ? React.createElement("button", { key: id, type: "button", style: chip(true),
+            title: "Bấm để bỏ", onClick: () => setForm({ ...form, keywordIds: form.keywordIds.filter((x) => x !== id) }) },
+            (kwById.get(id).parentId && kwById.get(kwById.get(id).parentId) ? kwById.get(kwById.get(id).parentId).name + " › " : "") + kwById.get(id).name + " ✕") : null)),
+        React.createElement("input", { style: inp, placeholder: "Gõ vài chữ để tìm keyword trong từ điển…", value: kwQ,
+          onChange: (ev) => setKwQ(ev.target.value) }),
+        (() => {
+          const q = normText(kwQ.trim());
+          if (!q) return React.createElement("p", { style: { fontSize: 13, color: "var(--muted)", marginTop: 4 } },
+            "Gõ để hiện gợi ý, không liệt kê toàn bộ từ điển.");
+          const hits = keywords.filter((k) => k.parentId && !k.hidden && !form.keywordIds.includes(k.id)
+            && [k.name, ...(k.synonyms || [])].some((w) => normText(w).includes(q))).slice(0, 8);
+          const exact = keywords.some((k) => normText(k.name) === q
+            || (k.synonyms || []).some((s) => normText(s) === q));
+          return React.createElement("div", { style: { marginTop: 6 } },
+            hits.length > 0 && React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: 6 } },
+              hits.map((k) => React.createElement("button", { key: k.id, type: "button", style: chip(false),
+                onClick: () => { setForm({ ...form, keywordIds: [...form.keywordIds, k.id] }); setKwQ(""); } },
+                (kwById.get(k.parentId) ? kwById.get(k.parentId).name + " › " : "") + k.name))),
+            !exact && React.createElement("div", { style: { marginTop: 8, background: "var(--note-bg)", borderRadius: 8, padding: "8px 10px", fontSize: 14, lineHeight: 1.45 } },
+              "💡 “" + kwQ.trim() + "” chưa có trong từ điển. Nếu đây là từ sẽ còn dùng lại, ghi vào từ điển rồi dùng luôn cho sự kiện này:",
+              React.createElement("div", { style: { display: "flex", gap: 6, marginTop: 6 } },
+                React.createElement("select", { style: inp, value: newKwParent, onChange: (ev) => setNewKwParent(ev.target.value) },
+                  React.createElement("option", { value: "" }, "Chọn nhóm cha…"),
+                  groups.map((g) => React.createElement("option", { key: g.id, value: g.id }, g.name))),
+                React.createElement("button", { type: "button", onClick: addKeyword,
+                  style: { flex: "0 0 auto", minHeight: 44, padding: "0 14px", borderRadius: 8, border: "2px solid var(--green)", fontWeight: 800, background: "#fff" } },
+                  "Ghi vào từ điển"))));
+        })(),
+        React.createElement("label", { style: lbl }, "Nguồn (ai kể, giấy tờ nào)"),
+        React.createElement("input", { style: inp, value: form.source || "", onChange: (ev) => setForm({ ...form, source: ev.target.value }) }),
+        warnings.map((w, i) => React.createElement("p", { key: i, style: { color: "var(--danger)", fontWeight: 700, fontSize: 14, marginTop: 8 } }, "⚠ " + w)),
+        React.createElement("div", { style: { display: "flex", gap: 8, marginTop: 12 } },
+          React.createElement("button", { type: "button", onClick: save,
+            style: { flex: 1, minHeight: 50, borderRadius: 8, background: "var(--green)", color: "#fff", fontWeight: 800, fontSize: 16 } }, "Lưu sự kiện"),
+          React.createElement("button", { type: "button", onClick: () => setForm(null),
+            style: { flex: 1, minHeight: 50, borderRadius: 8, border: "1px solid var(--line)", fontWeight: 700, fontSize: 16, background: "#fff" } }, "Hủy"))))));
+}
+
 function InfoBar(props
 
 
@@ -3665,7 +4067,11 @@ function InfoBar(props
   const bloodParent = p.bloodParentId ? m.get(p.bloodParentId) : undefined;
   const otherParent = p.otherParentId ? m.get(p.otherParentId) : undefined;
   const kids = kind === "blood" ? childrenOf(people, p.id)
-    : kind === "spouse" ? stepChildrenOf(people, p.id) : [];
+    : kind === "spouse" ? [...people.filter((c) => c.otherParentId === p.id)
+        .sort((a, b) => (a.birthOrder || 99) - (b.birthOrder || 99)),
+        ...stepChildrenOf(people, p.id)] : [];
+  const [timelineOpen, setTimelineOpen] = useState(false);
+  useEffect(() => { setTimelineOpen(false); }, [p.id]);
 
   const nameBtn = (person) => (
     React.createElement('button', { key: person.id, type: "button", onClick: () => props.onShow(person.id),
@@ -3685,13 +4091,22 @@ function InfoBar(props
             , props.collapsed ? React.createElement(ChevronUp, { size: 20,} ) : React.createElement(ChevronDown, { size: 20,} )
           )
           , React.createElement('div', { 'aria-label': "Vị trí ảnh", style: { width: "119px", height: "158px", minWidth: "119px", minHeight: "158px", flex: "0 0 119px", display: "flex", alignItems: "center", justifyContent: "center", border: "2px dashed var(--green)", borderRadius: "12px", background: "var(--note-bg)", color: "var(--muted)", fontSize: "20px", fontWeight: 700, boxSizing: "border-box" } }, "Ảnh")
-          , React.createElement('p', { className: "min-w-0 flex-1 text-lg font-extrabold leading-snug text-[var(--green-dark)] [overflow-wrap:anywhere]"      ,}
+          , React.createElement('div', { className: "min-w-0 flex-1" ,}
+          , React.createElement('p', { className: "text-lg font-extrabold leading-snug text-[var(--green-dark)] [overflow-wrap:anywhere]"      ,}
             , p.name
+            , kind === "step" && React.createElement('span', { className: "ml-2 inline-block rounded-full border border-[var(--green)] px-2 py-0.5 align-middle text-[12px] font-bold text-[var(--green-dark)]" }, "con riêng")
             , props.selectedIndex >= 0 && (
               React.createElement('span', { className: "ml-2 inline-block rounded-full bg-[var(--green)] px-2 py-0.5 align-middle text-[12px] font-bold text-white"         ,}, "Đang chọn số "
                    , props.selectedIndex + 1
               )
             )
+          )
+          , props.isAdmin && props.onEdit && (
+            React.createElement('button', { type: "button", onClick: props.onEdit,
+              className: "mt-1.5 inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border-2 border-[var(--line)] bg-white px-3 text-[14px] font-semibold" ,}
+              , React.createElement(Pencil, { size: 15,} ), " Sửa thông tin"
+            )
+          )
           )
           , React.createElement('span', { className: "hidden shrink-0 text-sm text-[var(--muted)] sm:block", style: { marginRight: "44px" } }, years(p))
           , React.createElement('button', { type: "button", onClick: props.onClose, 'aria-label': "Đóng vùng thông tin",
@@ -3701,51 +4116,39 @@ function InfoBar(props
           React.createElement('div', { className: "max-h-[44vh] overflow-y-auto pb-3"  ,}
             , props.isAdmin && (
               React.createElement('div', { className: "mb-2.5 flex flex-wrap gap-2"   ,}
-                , props.onEdit && (
-                  React.createElement('button', { type: "button", onClick: props.onEdit,
-                    className: "inline-flex min-h-[48px] items-center gap-1.5 rounded-lg bg-[var(--green)] px-3.5 text-[15px] font-bold text-white"         ,}
-                    , React.createElement(Pencil, { size: 16,} ), " Sửa thông tin"
+                , props.onAddEvent && (
+                  React.createElement('button', { type: "button", onClick: () => { setTimelineOpen(true); props.onAddEvent(); },
+                    className: "inline-flex min-h-[48px] items-center gap-1.5 rounded-lg border-2 border-[var(--line)] bg-white px-3.5 text-[15px] font-semibold"            ,}
+                    , React.createElement(Plus, { size: 16,} ), " Thêm sự kiện"
                   )
                 )
                 , props.onAddChild && (
                   React.createElement('button', { type: "button", onClick: props.onAddChild,
-                    className: "inline-flex min-h-[48px] items-center gap-1.5 rounded-lg border-2 border-[var(--green)] bg-white px-3.5 text-[15px] font-bold text-[var(--green-dark)]"           ,}
+                    className: "inline-flex min-h-[48px] items-center gap-1.5 rounded-lg border-2 border-[var(--line)] bg-white px-3.5 text-[15px] font-semibold"           ,}
                     , React.createElement(Plus, { size: 16,} ), " Thêm con"
                   )
                 )
                 , props.onAddSpouse && (
                   React.createElement('button', { type: "button", onClick: props.onAddSpouse,
-                    className: "inline-flex min-h-[48px] items-center gap-1.5 rounded-lg border border-[var(--line)] bg-white px-3.5 text-[15px] font-semibold"          ,}
+                    className: "inline-flex min-h-[48px] items-center gap-1.5 rounded-lg border-2 border-[var(--line)] bg-white px-3.5 text-[15px] font-semibold"          ,}
                     , React.createElement(Heart, { size: 16, className: "text-[var(--green)]",} ), " Thêm vợ/chồng"
-                  )
-                )
-                , props.onAddStepChild && (
-                  React.createElement('button', { type: "button", onClick: props.onAddStepChild,
-                    className: "inline-flex min-h-[48px] items-center gap-1.5 rounded-lg border border-[var(--line)] bg-white px-3.5 text-[15px] font-semibold"          ,}
-                    , React.createElement(Plus, { size: 16,} ), " Thêm con riêng"
                   )
                 )
                 , props.onAddSibling && (
                   React.createElement('button', { type: "button", onClick: props.onAddSibling,
-                    className: "inline-flex min-h-[48px] items-center gap-1.5 rounded-lg border border-[var(--line)] bg-white px-3.5 text-[15px] font-semibold"          ,}
+                    className: "inline-flex min-h-[48px] items-center gap-1.5 rounded-lg border-2 border-[var(--line)] bg-white px-3.5 text-[15px] font-semibold"          ,}
                     , React.createElement(Users, { size: 16, className: "text-[var(--green)]",} ), " Thêm anh, chị, em"
                   )
                 )
                 , props.onAddParents && (
                   React.createElement('button', { type: "button", onClick: props.onAddParents,
-                    className: "inline-flex min-h-[48px] items-center gap-1.5 rounded-lg border border-[var(--line)] bg-white px-3.5 text-[15px] font-semibold"          ,}
+                    className: "inline-flex min-h-[48px] items-center gap-1.5 rounded-lg border-2 border-[var(--line)] bg-white px-3.5 text-[15px] font-semibold"          ,}
                     , React.createElement(ArrowUp, { size: 16,} ), " Thêm cha, mẹ"
-                  )
-                )
-                , props.onSupplement && (
-                  React.createElement('button', { type: "button", onClick: props.onSupplement,
-                    className: "inline-flex min-h-[48px] items-center gap-1.5 rounded-lg border border-[var(--line)] bg-white px-3.5 text-[15px] font-semibold"          ,}
-                    , React.createElement(ArrowUp, { size: 16,} ), " Bổ sung cha mẹ phía trên"
                   )
                 )
                 , props.onDelete && (
                   React.createElement('button', { type: "button", onClick: props.onDelete,
-                    className: "inline-flex min-h-[48px] items-center gap-1.5 rounded-lg border border-[var(--danger)] bg-white px-3.5 text-[15px] font-semibold text-[var(--danger)]"           ,}
+                    className: "inline-flex min-h-[48px] items-center gap-1.5 rounded-lg border-2 border-[var(--danger)] bg-white px-3.5 text-[15px] font-semibold text-[var(--danger)]"           ,}
                     , React.createElement(Trash2, { size: 16,} ), " Xóa người"
                   )
                 )
@@ -3772,6 +4175,13 @@ function InfoBar(props
                     ))
                 )
               )
+              , kind === "step" && (
+                React.createElement('div', { className: "sm:col-span-2",}
+                  , React.createElement('dt', { className: "inline font-bold" ,}, "Quan hệ: "  )
+                  , React.createElement('dd', { className: "inline",}, "Con riêng của "
+                    , m.get(p.stepParentId) ? nameBtn(m.get(p.stepParentId)) : "vợ/chồng")
+                )
+              )
               , React.createElement('div', { className: "sm:col-span-2",}
                 , React.createElement('dt', { className: "inline font-bold" ,}, "Cha mẹ: "  )
                 , React.createElement('dd', { className: "inline",}
@@ -3782,7 +4192,8 @@ function InfoBar(props
                 , React.createElement('dt', { className: "inline font-bold" ,}, "Con: " )
                 , React.createElement('dd', { className: "inline",}
                   , kids.length === 0 ? "—" : kids.map((k, i) => (
-                    React.createElement('span', { key: k.id,}, i > 0 && "; ", nameBtn(k))
+                    React.createElement('span', { key: k.id,}, i > 0 && "; ", nameBtn(k),
+                      kindOf(k) === "step" ? " (con riêng)" : "")
                   ))
                 )
               )
@@ -3792,6 +4203,7 @@ function InfoBar(props
                 , React.createElement('strong', null, "Ghi chú:" ), " " , p.note
               )
             )
+            , React.createElement(TimelinePanel, { people: people, person: p, events: props.events || [], keywords: props.keywords || [], isAdmin: props.isAdmin, onSelectPerson: props.onShow, onSaveEvent: props.onSaveEvent, onDeleteEvent: props.onDeleteEvent, onSaveKeyword: props.onSaveKeyword, eventSignal: props.eventSignal, open: timelineOpen, onToggleOpen: setTimelineOpen })
           )
         )
       )
@@ -3816,7 +4228,9 @@ function DetailPanel(props
   const bloodParent = p.bloodParentId ? m.get(p.bloodParentId) : undefined;
   const otherParent = p.otherParentId ? m.get(p.otherParentId) : undefined;
   const spouses = kind === "blood" ? spousesOf(people, p.id) : [];
-  const kids = kind === "blood" ? childrenOf(people, p.id) : [];
+  const kids = kind === "blood" ? childrenOf(people, p.id)
+    : kind === "spouse" ? people.filter((c) => c.otherParentId === p.id)
+        .sort((a, b) => (a.birthOrder || 99) - (b.birthOrder || 99)) : [];
   const stepKids = kind === "spouse" ? stepChildrenOf(people, p.id) : [];
   const head = branchHeadOf(people, p);
   const branch = head ? labels.branches[head.id] : undefined;
@@ -3834,6 +4248,7 @@ function DetailPanel(props
       , React.createElement('div', { className: "flex items-start justify-between gap-2"   ,}
         , React.createElement('h2', { className: "min-w-0 text-lg font-extrabold leading-snug text-[var(--green-dark)] [overflow-wrap:anywhere]"     ,}
           , p.name
+          , kind === "step" && React.createElement('span', { className: "ml-2 inline-block rounded-full border border-[var(--green)] px-2 py-0.5 align-middle text-[12px] font-bold text-[var(--green-dark)]" }, "con riêng")
         )
         , React.createElement('button', { type: "button", 'aria-label': "Đóng chi tiết"  , onClick: props.onClose,
           className: "shrink-0 rounded-full border border-[var(--line)] px-2.5 py-1 text-lg font-extrabold leading-none"        , title: "Đóng",}, "✕")
@@ -3857,6 +4272,7 @@ function DetailPanel(props
           , React.createElement('span', null, React.createElement('strong', null, "Ghi chú:" ), " " , p.note)
         )
       )
+      , React.createElement(TimelinePanel, { people: people, person: p, events: props.events || [], keywords: props.keywords || [], isAdmin: props.isAdmin, onSelectPerson: props.onSelectPerson, onSaveEvent: props.onSaveEvent, onDeleteEvent: props.onDeleteEvent, onSaveKeyword: props.onSaveKeyword })
       , spouses.length > 0 && (
         React.createElement('div', { className: "mt-2 text-[15px]" ,}, React.createElement('span', { className: "font-semibold",}, "Vợ/chồng:")
           , spouses.map((s) => linkBtn(s, spouseRole(people, s)))
@@ -3903,9 +4319,9 @@ function DetailPanel(props
               className: "inline-flex min-h-[50px] items-center gap-1.5 rounded-lg border-2 border-[var(--green)] bg-white px-4 text-base font-bold text-[var(--green-dark)]"           ,}
               , React.createElement(Pencil, { size: 17,} ), " Sửa hồ sơ"
             )
-            , kind === "blood" && (
+            , kind !== "step" && (
               React.createElement(React.Fragment, null
-                , React.createElement('button', { type: "button", onClick: props.onAddSpouse,
+                , kind === "blood" && React.createElement('button', { type: "button", onClick: props.onAddSpouse,
                   className: "inline-flex min-h-[50px] items-center gap-1.5 rounded-lg border border-[var(--line)] bg-white px-3.5 text-base font-semibold"          ,}
                   , React.createElement(Heart, { size: 17, className: "text-[var(--green)]",} ), " Thêm vợ/chồng"
                 )
@@ -3913,18 +4329,6 @@ function DetailPanel(props
                   className: "inline-flex min-h-[50px] items-center gap-1.5 rounded-lg border border-[var(--line)] bg-white px-3.5 text-base font-semibold"          ,}
                   , React.createElement(Plus, { size: 17,} ), " Thêm con"
                 )
-                , !p.bloodParentId && (
-                  React.createElement('button', { type: "button", onClick: props.onSupplement,
-                    className: "inline-flex min-h-[50px] items-center gap-1.5 rounded-lg border border-[var(--line)] bg-white px-3.5 text-base font-semibold"          ,}
-                    , React.createElement(ArrowUp, { size: 17,} ), " Bổ sung cha mẹ phía trên"
-                  )
-                )
-              )
-            )
-            , kind === "spouse" && (
-              React.createElement('button', { type: "button", onClick: props.onAddStepChild,
-                className: "inline-flex min-h-[50px] items-center gap-1.5 rounded-lg border border-[var(--line)] bg-white px-3.5 text-base font-semibold"          ,}
-                , React.createElement(Plus, { size: 17,} ), " Thêm con riêng"
               )
             )
             , React.createElement('button', { type: "button", onClick: props.onDelete,
@@ -4133,23 +4537,19 @@ function TreeDiagram(props
   const coordsRef = useRef(new Map());
   /* Chụm hai ngón tay để phóng to/thu nhỏ sơ đồ trên điện thoại:
      một ngón vẫn kéo cuộn như thường, hai ngón đổi mức zoom của sơ đồ
-     và giữ điểm giữa hai ngón đứng yên. Mức thu nhỏ nhất tính theo bề
-     rộng cây để thu được hết toàn bộ sơ đồ vừa màn hình. */
+     và giữ điểm giữa hai ngón đứng yên. */
   const zoomRef = useRef(zoom);
   zoomRef.current = zoom;
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
-    let startDist = 0, startZoom = 1, midX = 0, midY = 0, contentX = 0, contentY = 0, minZoom = 0.05;
+    let startDist = 0, startZoom = 1, midX = 0, midY = 0, contentX = 0, contentY = 0;
     const dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
     const onStart = (e) => {
       if (e.touches.length !== 2) return;
       const r = el.getBoundingClientRect();
       startDist = dist(e.touches);
       startZoom = zoomRef.current;
-      const fullW = Math.max(1, el.scrollWidth / startZoom);
-      const fullH = Math.max(1, el.scrollHeight / startZoom);
-      minZoom = Math.max(0.02, Math.min(0.3, (el.clientWidth / fullW) * 0.98, (el.clientHeight / fullH) * 0.98));
       midX = (e.touches[0].clientX + e.touches[1].clientX) / 2 - r.left;
       midY = (e.touches[0].clientY + e.touches[1].clientY) / 2 - r.top;
       contentX = (el.scrollLeft + midX) / startZoom;
@@ -4158,7 +4558,7 @@ function TreeDiagram(props
     const onMove = (e) => {
       if (e.touches.length !== 2 || !startDist) return;
       e.preventDefault();
-      const z = Math.max(minZoom, Math.min(2.5, startZoom * dist(e.touches) / startDist));
+      const z = Math.max(0.3, Math.min(2.5, startZoom * dist(e.touches) / startDist));
       setZoom(+z.toFixed(3));
       requestAnimationFrame(() => {
         el.scrollLeft = contentX * z - midX;
@@ -4862,7 +5262,7 @@ function computeFiveGen(people, a, b, shift = 0) {
   };
 }
 
-/* ================= KIỂM TRA DỮ LIỆU (khu quản trị) ================= */
+/* ================= KIỂM TRA DỮ LIỆU (khu quản phả) ================= */
 
 function checkData(people) {
   const errs = [];
@@ -4961,10 +5361,690 @@ function checkData(people) {
 
 /* ================= QUẢN TRỊ ================= */
 
-function AdminView() { return null; }
-function PersonForm() { return null; }
-function ParentsForm() { return null; }
-function SiblingForm() { return null; }
+function AdminView(props
+
+
+
+
+
+
+
+
+) {
+  const { people, labels } = props;
+  const [q, setQ] = useState("");
+  const [showCheck, setShowCheck] = useState(false);
+  const checkResults = showCheck ? checkData(people) : [];
+  const m = mapOf(people);
+  const filtered = people.filter((p) =>
+    !q.trim() || normalize(p.name).includes(normalize(q)) || p.id.toLowerCase().includes(q.trim().toLowerCase()));
+  const branchHeads = people.filter((p) =>
+    kindOf(p) === "blood" && (bloodDepth(people, p) === 2 || labels.branches[p.id]));
+  const preview = props.importPreview;
+  const previewGens = preview && preview.people.length
+    ? Math.max(...preview.people.filter((p) => kindOf(p) === "blood").map((p) => bloodDepth(preview.people, p)), 0)
+    : 0;
+
+  const bigBtn = "inline-flex min-h-[52px] items-center gap-2 rounded-lg border border-[var(--line)] bg-white px-4 text-base font-semibold";
+
+  return (
+    React.createElement('div', { className: "space-y-4",}
+      /* Kiểm tra dữ liệu */
+      , React.createElement('section', { className: "rounded-2xl border border-[var(--line)] bg-white p-4"    ,}
+        , React.createElement('div', { className: "flex flex-wrap items-center justify-between gap-2"    ,}
+          , React.createElement('h2', { className: "text-lg font-extrabold text-[var(--green-dark)]"  ,}, "Khu quản phả"  )
+          , React.createElement('button', { type: "button", onClick: () => setShowCheck((v) => !v), 'aria-expanded': showCheck,
+            className: "inline-flex min-h-[52px] items-center gap-1.5 rounded-lg bg-[var(--green)] px-4 text-base font-bold text-white"         ,}
+            , React.createElement(Search, { size: 18,} ), " " , showCheck ? "Ẩn kết quả kiểm tra" : "Kiểm tra dữ liệu"
+          )
+        )
+        , React.createElement('p', { className: "mt-1 text-[15px] leading-relaxed text-[var(--muted)]"   ,}, "Liệt kê lỗi/thiếu: con sinh trước hoặc quá gần năm sinh cha mẹ, trùng tên và năm sinh, người không nối vào cây, trùng thứ tự sinh, trùng thứ tự vợ/chồng, thiếu năm sinh/ngày giỗ."
+
+
+        )
+        , showCheck && (
+          checkResults.length === 0 ? (
+            React.createElement('p', { className: "mt-2 rounded-lg bg-[var(--note-bg)] px-3 py-2.5 text-[15px] font-medium"      ,}, "Không thấy lỗi hay chỗ thiếu nào trong "
+                      , people.length, " hồ sơ."
+            )
+          ) : (
+            React.createElement(React.Fragment, null
+              , React.createElement('p', { className: "mt-2 text-[15px] font-bold"  ,}, "Có " , checkResults.length, " chỗ cần xem lại:"    )
+              , React.createElement('ul', { className: "mt-1.5 max-h-[380px] list-disc space-y-1.5 overflow-y-auto rounded-lg bg-[#fbeae7] px-6 py-3 text-[15px] font-medium leading-relaxed text-[var(--danger)]"            ,}
+                , checkResults.map((e, i) => React.createElement('li', { key: i,}, e))
+              )
+            )
+          )
+        )
+      )
+
+      /* Danh sách người */
+      , React.createElement('section', { className: "rounded-2xl border border-[var(--line)] bg-white p-4"    ,}
+        , React.createElement('div', { className: "flex flex-wrap items-center justify-between gap-2"    ,}
+          , React.createElement('h2', { className: "text-lg font-extrabold text-[var(--green-dark)]"  ,}, "Hồ sơ người ("   , people.length, ")")
+          , React.createElement('button', { type: "button", onClick: props.onAddRoot,
+            className: "inline-flex min-h-[52px] items-center gap-1.5 rounded-lg bg-[var(--green)] px-4 text-base font-bold text-white"         ,}
+            , React.createElement(Plus, { size: 19,} ), " Thêm cha/mẹ phía trên đầu nhánh"
+          )
+        )
+        , React.createElement('p', { className: "mt-1 text-[15px] leading-relaxed text-[var(--muted)]"   ,}, "Bấm một hồ sơ để mở chi tiết bên dưới, nơi có nút thêm vợ/chồng, thêm con, thêm con riêng, bổ sung cha mẹ phía trên và đổi thứ tự sinh."
+
+
+        )
+        , React.createElement('input', { 'aria-label': "Lọc hồ sơ"  , value: q, onChange: (e) => setQ(e.target.value),
+          placeholder: "Lọc theo tên hoặc mã nội bộ P0001…"       ,
+          className: "mt-2 min-h-[50px] w-full rounded-lg border border-[var(--line)] px-3 py-2.5 text-base placeholder:text-[var(--muted)]"         ,} )
+        , React.createElement('ul', { className: "mt-2 max-h-[420px] divide-y divide-[var(--line)] overflow-y-auto"    ,}
+          , filtered.map((p) => (
+            React.createElement('li', { key: p.id, className: "flex items-center gap-2 py-1"   ,}
+              , React.createElement('button', { type: "button", onClick: () => props.onSelect(p),
+                className: `min-h-[50px] min-w-0 flex-1 rounded-lg px-2 py-1.5 text-left hover:bg-[var(--surface-2)] ${props.detailId === p.id ? "bg-[var(--surface-2)]" : ""}`,}
+                , React.createElement('span', { className: "code-font text-[13px] font-bold text-[var(--green)]"   ,}, treeCode(people, p) || "không mã"), " "
+                , React.createElement('span', { className: "text-base font-semibold [overflow-wrap:anywhere]"  ,}, p.name)
+                , React.createElement('span', { className: "block text-sm text-[var(--muted)]"  ,}
+                  , p.id, " · "  , years(p), " ·" , " "
+                  , kindOf(p) === "blood"
+                    ? `trong họ, đời ${bloodDepth(people, p)}${p.adopted ? ", con nuôi" : ""}`
+                    : kindOf(p) === "spouse"
+                      ? `${spouseRole(people, p)} của ${codeName(people, m.get(p.spouseOfId))}${p.divorced ? ", đã ly hôn" : ""}`
+                      : `con riêng của ${_nullishCoalesce(_optionalChain([m, 'access', _152 => _152.get, 'call', _153 => _153(p.stepParentId), 'optionalAccess', _154 => _154.name]), () => ( ""))}`
+                )
+              )
+              , React.createElement('button', { type: "button", onClick: () => props.onEdit(p),
+                className: "inline-flex min-h-[48px] shrink-0 items-center gap-1 rounded-lg border border-[var(--line)] px-3 text-[15px] font-semibold"          ,}
+                , React.createElement(Pencil, { size: 16,} ), " Sửa"
+              )
+            )
+          ))
+          , filtered.length === 0 && React.createElement('li', { className: "py-3 text-[15px] text-[var(--muted)]"  ,}, "Không có hồ sơ khớp."    )
+        )
+      )
+
+      /* Bảng định danh */
+      , React.createElement('section', { className: "rounded-2xl border border-[var(--line)] bg-white p-4"    ,}
+        , React.createElement('h2', { className: "text-lg font-extrabold text-[var(--green-dark)]"  ,}, "Bảng định danh tùy chỉnh"    )
+        , React.createElement('p', { className: "mt-1 text-[15px] leading-relaxed text-[var(--muted)]"   ,}, "Tên bậc theo vị trí so với người gốc (B+2 … B-2) và tên chi/phái gắn theo người đầu nhánh. Sửa chữ là hiển thị đổi ngay; bấm Lưu để giữ bền."
+
+
+        )
+        , React.createElement('h3', { className: "mt-3 text-[15px] font-bold"  ,}, "Tên bậc" )
+        , React.createElement('div', { className: "mt-1.5 grid gap-2 sm:grid-cols-2"   ,}
+          , labels.levels.map((v, i) => (
+            React.createElement('label', { key: i, className: "flex items-center gap-2"  ,}
+              , React.createElement('span', { className: "code-font w-12 shrink-0 text-[15px] font-bold text-[var(--green)]"     ,}, LEVEL_KEYS[i])
+              , React.createElement('input', { 'aria-label': `Tên bậc ${LEVEL_KEYS[i]}`, value: v,
+                onChange: (e) => {
+                  const levels = [...labels.levels];
+                  levels[i] = e.target.value;
+                  props.setLabels({ ...labels, levels });
+                },
+                className: "min-h-[48px] min-w-0 flex-1 rounded-lg border border-[var(--line)] px-3 py-2 text-base"        ,} )
+            )
+          ))
+        )
+        , React.createElement('h3', { className: "mt-4 text-[15px] font-bold"  ,}, "Tên chi/phái theo người đầu nhánh"     )
+        , branchHeads.length === 0 && React.createElement('p', { className: "mt-1 text-[15px] text-[var(--muted)]"  ,}, "Chưa có người ở đời 2 để gắn tên chi."         )
+        , React.createElement('div', { className: "mt-1.5 grid gap-2 sm:grid-cols-2"   ,}
+          , branchHeads.map((p) => (
+            React.createElement('label', { key: p.id, className: "block",}
+              , React.createElement('span', { className: "mb-1 block text-sm text-[var(--muted)]"   ,}, codeName(people, p))
+              , React.createElement('input', { 'aria-label': `Tên chi của ${p.name}`, value: _nullishCoalesce(labels.branches[p.id], () => ( "")),
+                placeholder: "Ví dụ: Chi bác cả"    ,
+                onChange: (e) => props.setLabels({
+                  ...labels,
+                  branches: { ...labels.branches, [p.id]: e.target.value },
+                }),
+                className: "min-h-[48px] w-full rounded-lg border border-[var(--line)] px-3 py-2 text-base placeholder:text-[var(--muted)]"        ,} )
+            )
+          ))
+        )
+        , React.createElement('div', { className: "mt-3 flex flex-wrap items-center gap-2"    ,}
+          , React.createElement('button', { type: "button", onClick: props.onSaveLabels, disabled: props.busy,
+            className: "inline-flex min-h-[52px] items-center gap-1.5 rounded-lg bg-[var(--green)] px-4 text-base font-bold text-white disabled:opacity-60"          ,}
+            , React.createElement(Save, { size: 18,} ), " Lưu bảng định danh"
+          )
+          , props.labelsDirty && React.createElement('span', { className: "text-[15px] text-[var(--muted)]" ,}, "Đã sửa, chưa lưu."   )
+        )
+      )
+
+      /* Xuất / nhập / sao lưu */
+      , React.createElement('section', { className: "rounded-2xl border border-[var(--line)] bg-white p-4"    ,}
+        , React.createElement('h2', { className: "text-lg font-extrabold text-[var(--green-dark)]"  ,}, "Xuất, nhập và sao lưu"    )
+        , React.createElement('p', { className: "mt-1 text-[15px] leading-relaxed text-[var(--muted)]"   ,}, "Môi trường này không có thư viện Excel nên dùng file CSV tương đương (mở và sửa bằng Excel), gồm các mục như các sheet: huyết thống, hôn nhân, con riêng, ghi chú, bảng định danh, kèm cột mã cây sinh ra để đọc. Nhập lại đúng mẫu file đó qua một cửa duy nhất dưới đây."
+
+
+
+        )
+        , React.createElement('div', { className: "mt-3 flex flex-wrap gap-2"   ,}
+          , React.createElement('button', { type: "button", onClick: props.onExportCsv, className: bigBtn,}
+            , React.createElement(Download, { size: 18,} ), " Xuất gia-pha.csv"
+          )
+          , React.createElement('button', { type: "button", onClick: props.onExportData, className: bigBtn,}
+            , React.createElement(Download, { size: 18,} ), " Xuất dulieu.json (bản chạy)"
+          )
+          , React.createElement('button', { type: "button", onClick: props.onBackup, className: bigBtn,}
+            , React.createElement(Download, { size: 18,} ), " Tải bản sao lưu theo ngày"
+          )
+          , React.createElement('label', { className: `${bigBtn} cursor-pointer`,}
+            , React.createElement(Upload, { size: 18,} ), " Nhập file CSV / bản sao lưu"
+            , React.createElement('input', { type: "file", accept: ".csv,.json,text/csv,application/json", className: "hidden",
+              'aria-label': "Chọn file để nhập"   ,
+              onChange: (e) => {
+                const f = _optionalChain([e, 'access', _155 => _155.target, 'access', _156 => _156.files, 'optionalAccess', _157 => _157[0]]);
+                if (f) props.onPickFile(f);
+                e.target.value = "";
+              },} )
+          )
+          , React.createElement('label', { className: `${bigBtn} cursor-pointer`,}
+            , React.createElement(Upload, { size: 18,} ), " Cập nhật từ Excel"
+            , React.createElement('input', { type: "file", accept: ".csv,.json,text/csv,application/json", className: "hidden",
+              'aria-label': "Chọn file Excel để cập nhật nối tiếp"       ,
+              onChange: (e) => {
+                const f = _optionalChain([e, 'access', _158 => _158.target, 'access', _159 => _159.files, 'optionalAccess', _160 => _160[0]]);
+                if (f) props.onPickFile(f, "update");
+                e.target.value = "";
+              },} )
+          )
+          , React.createElement('button', { type: "button", onClick: props.onRestore,
+            className: "inline-flex min-h-[52px] items-center gap-2 rounded-lg border border-[var(--danger)] bg-white px-4 text-base font-semibold text-[var(--danger)]"           ,}
+            , React.createElement(RotateCcw, { size: 18,} ), " Khôi phục dữ liệu mẫu"
+          )
+        )
+
+        , preview && (
+          React.createElement('div', { className: "mt-3 rounded-xl border border-[var(--green)] bg-[var(--surface-2)] p-3.5"     ,}
+            , React.createElement('p', { className: "text-base font-bold" ,}, "Xem trước file "   , preview.fileName)
+            , React.createElement('p', { className: "mt-1 text-[15px] leading-relaxed"  ,}
+              , preview.people.length, " người ("
+              , preview.people.filter((p) => kindOf(p) === "blood").length, " huyết thống,"  , " "
+              , preview.people.filter((p) => kindOf(p) === "spouse").length, " vợ/chồng," , " "
+              , preview.people.filter((p) => kindOf(p) === "step").length, " con riêng)"
+              , previewGens ? ` · ${previewGens} đời` : "", "."
+              , preview.mode === "update" ? `Cập nhật nối tiếp: người trùng mã nội bộ sẽ được sửa theo file, người mới sẽ được thêm, người không có trong file vẫn giữ nguyên (hiện có ${people.length} người).` : `Dữ liệu hiện tại có ${people.length} người và sẽ bị ghi đè nếu đồng ý nhập.`
+            )
+            , preview.errors.length > 0 ? (
+              React.createElement('ul', { className: "mt-2 list-disc space-y-1 pl-5 text-[15px] font-medium text-[var(--danger)]"      ,}
+                , preview.errors.map((e, i) => React.createElement('li', { key: i,}, e))
+              )
+            ) : (
+              React.createElement('p', { className: "mt-1 text-[15px] font-medium text-[var(--green-dark)]"   ,}, "File hợp lệ, không thấy lỗi quan hệ."       )
+            )
+            , React.createElement('div', { className: "mt-3 flex flex-wrap gap-2"   ,}
+              , React.createElement('button', { type: "button", onClick: props.onConfirmImport,
+                disabled: preview.errors.length > 0 || props.busy,
+                className: "min-h-[52px] rounded-lg bg-[var(--green)] px-4 text-base font-bold text-white disabled:opacity-50"       ,}
+                , preview.mode === "update" ? "Cập nhật nối tiếp từ file này" : "Ghi đè bằng file này"
+              )
+              , React.createElement('button', { type: "button", onClick: props.onCancelImport,
+                className: "min-h-[52px] rounded-lg border border-[var(--line)] bg-white px-4 text-base font-semibold"       ,}, "Bỏ qua"
+
+              )
+            )
+          )
+        )
+      )
+    )
+  );
+}
+
+/* ================= Biểu mẫu thêm / sửa ================= */
+
+function PersonForm(props
+
+
+
+) {
+  const { draft, people } = props;
+  const p = draft.person;
+  const kind = kindOf(p);
+  const set = (patch) => props.onChange({ ...p, ...patch });
+  const numOrUndef = (v) => {
+    const n = Number(v);
+    return v.trim() && Number.isFinite(n) ? n : undefined;
+  };
+  const bloodPeople = people.filter((x) => kindOf(x) === "blood" && x.id !== p.id);
+  const rootPeople = people.filter((x) => kindOf(x) === "blood" && !x.bloodParentId && x.id !== p.id);
+  const spousePeople = people.filter((x) => kindOf(x) === "spouse");
+  const otherOptions = p.bloodParentId ? spousesOf(people, p.bloodParentId) : [];
+  const supplementChild = draft.supplementChildId
+    ? mapOf(people).get(draft.supplementChildId) : undefined;
+
+  const inputCls = "min-h-[50px] w-full rounded-lg border border-[var(--line)] bg-white px-3 py-2.5 text-base";
+  const labelCls = "mb-1 block text-[15px] font-semibold";
+
+  return (
+    React.createElement('div', { className: "fixed inset-0 z-50 overflow-y-auto bg-black/45 px-3 pb-6 pt-[max(1rem,var(--safe-area-inset-top))]"       ,}
+      , React.createElement('div', { className: "flex min-h-full items-start justify-center py-2"    ,}
+        , React.createElement('div', { className: "w-full max-w-xl rounded-2xl bg-white p-5 shadow-2xl"     ,}
+          , React.createElement('div', { className: "flex items-start justify-between gap-2"   ,}
+            , React.createElement('h2', { className: "text-lg font-extrabold leading-snug text-[var(--green-dark)] [overflow-wrap:anywhere]"    ,}, draft.title)
+            , React.createElement('button', { type: "button", 'aria-label': "Đóng biểu mẫu"  , onClick: props.onCancel,
+              className: "shrink-0 rounded-full border border-[var(--line)] px-2.5 py-1 text-lg font-extrabold leading-none"        , title: "Đóng",}, "✕")
+          )
+          , React.createElement('p', { className: "mt-1 text-sm text-[var(--muted)]"  ,}
+            , kind === "blood" ? "Người trong họ" : kind === "spouse" ? "Vợ/chồng" : "Con riêng, không mã cây"
+          )
+
+          , React.createElement('div', { className: "mt-3 grid gap-3 sm:grid-cols-2"   ,}
+            , React.createElement('label', { className: "sm:col-span-2",}
+              , React.createElement('span', { className: labelCls,}, "Họ tên *"  )
+              , React.createElement('input', { 'aria-label': "Họ tên" , value: p.name, onChange: (e) => set({ name: e.target.value }),
+                className: inputCls, placeholder: "Ví dụ: Nguyễn Văn An"    ,} )
+            )
+            , React.createElement('label', null
+              , React.createElement('span', { className: labelCls,}, "Giới tính" )
+              , React.createElement('select', { 'aria-label': "Giới tính" , value: p.gender,
+                onChange: (e) => set({ gender: e.target.value  }), className: inputCls,}
+                , React.createElement('option', { value: "nam",}, "Nam")
+                , React.createElement('option', { value: "nu",}, "Nữ")
+              )
+            )
+            , React.createElement('label', null
+              , React.createElement('span', { className: labelCls,}, "Ngày giỗ âm lịch (ngày/tháng)"    )
+              , React.createElement('input', { 'aria-label': "Ngày giỗ âm lịch"   , value: _nullishCoalesce(p.gioAm, () => ( "")),
+                onChange: (e) => set({ gioAm: e.target.value || undefined }),
+                className: inputCls, placeholder: "Ví dụ: 12/3"  ,} )
+            )
+            , React.createElement('label', null
+              , React.createElement('span', { className: labelCls,}, "Năm sinh" )
+              , React.createElement('input', { 'aria-label': "Năm sinh" , inputMode: "numeric", value: _nullishCoalesce(p.birth, () => ( "")),
+                onChange: (e) => set({ birth: numOrUndef(e.target.value) }), className: inputCls, placeholder: "1975",} )
+            )
+            , React.createElement('label', null
+              , React.createElement('span', { className: labelCls,}, "Năm mất (trống nếu còn sống)"     )
+              , React.createElement('input', { 'aria-label': "Năm mất" , inputMode: "numeric", value: _nullishCoalesce(p.death, () => ( "")),
+                onChange: (e) => set({ death: numOrUndef(e.target.value) }), className: inputCls, placeholder: "2018",} )
+            )
+
+            , draft.childContext && (
+              React.createElement('label', { className: "flex min-h-[50px] items-center gap-2.5 text-base font-medium sm:col-span-2"      ,}
+                , React.createElement('input', { type: "checkbox", checked: kind === "step", disabled: !draft.childContext.stepParentId,
+                  className: "h-6 w-6 accent-[#14532d]",
+                  onChange: (e) => e.target.checked
+                    ? set({ stepParentId: draft.childContext.stepParentId, bloodParentId: undefined, otherParentId: undefined, birthOrder: undefined, adopted: undefined })
+                    : set({ stepParentId: undefined, bloodParentId: draft.childContext.bloodParentId, otherParentId: draft.childContext.otherParentId, birthOrder: draft.childContext.birthOrder }),} )
+                , "Con riêng của vợ/chồng" , !draft.childContext.stepParentId ? " (chưa có vợ/chồng nên không chọn được)" : ""
+              )
+            )
+            , kind === "blood" && !draft.supplementChildId && !draft.askSupplementChild && (
+              React.createElement(React.Fragment, null
+                , React.createElement('label', { className: "sm:col-span-2",}
+                  , React.createElement('span', { className: labelCls,}, "Cha/mẹ huyết thống (trống = đầu nhánh)"      )
+                  , React.createElement('select', { 'aria-label': "Cha mẹ huyết thống"   , value: _nullishCoalesce(p.bloodParentId, () => ( "")),
+                    onChange: (e) => set({ bloodParentId: e.target.value || undefined, otherParentId: undefined }),
+                    className: inputCls,}
+                    , React.createElement('option', { value: "",}, "— Đầu nhánh, chưa có —"     )
+                    , bloodPeople.map((x) => (
+                      React.createElement('option', { key: x.id, value: x.id,}, codeName(people, x))
+                    ))
+                  )
+                )
+                , p.bloodParentId && (
+                  React.createElement(React.Fragment, null
+                    , React.createElement('label', null
+                      , React.createElement('span', { className: labelCls,}, "Cha/mẹ còn lại (vợ/chồng của người trên)"      )
+                      , React.createElement('select', { 'aria-label': "Cha mẹ còn lại"   , value: _nullishCoalesce(p.otherParentId, () => ( "")),
+                        onChange: (e) => set({ otherParentId: e.target.value || undefined }), className: inputCls,}
+                        , React.createElement('option', { value: "",}, "— Chưa rõ / không ghi —"      )
+                        , otherOptions.map((x) => (
+                          React.createElement('option', { key: x.id, value: x.id,}, codeName(people, x), " (" , spouseRole(people, x), ")")
+                        ))
+                      )
+                    )
+                    , React.createElement('label', null
+                      , React.createElement('span', { className: labelCls,}, "Thứ tự sinh trong cùng một bà mẹ *"       )
+                      , React.createElement('input', { 'aria-label': "Thứ tự sinh"  , inputMode: "numeric", value: _nullishCoalesce(p.birthOrder, () => ( "")),
+                        onChange: (e) => set({ birthOrder: numOrUndef(e.target.value) }), className: inputCls,} )
+                    )
+                    , React.createElement('label', { className: "flex min-h-[50px] items-center gap-2.5 text-base font-medium sm:col-span-2"      ,}
+                      , React.createElement('input', { type: "checkbox", checked: !!p.adopted, className: "h-6 w-6 accent-[#14532d]"  ,
+                        onChange: (e) => set({ adopted: e.target.checked || undefined }),} ), "Con nuôi (như con đẻ trong cây)"
+
+                    )
+                  )
+                )
+              )
+            )
+
+            , draft.askSupplementChild && (
+              React.createElement('label', { className: "sm:col-span-2",}
+                , React.createElement('span', { className: labelCls,}, "Người mới là cha/mẹ huyết thống của người nào ở đầu nhánh hiện tại? *"              )
+                , React.createElement('select', { 'aria-label': "Người con ở đầu nhánh hiện tại"      , value: _nullishCoalesce(draft.supplementChildId, () => ( "")),
+                  onChange: (e) => props.onChange(p, undefined, undefined, e.target.value),
+                  className: inputCls,}
+                  , React.createElement('option', { value: "",}, "— Chọn người ở đầu nhánh hiện tại —"        )
+                  , rootPeople.map((x) => (
+                    React.createElement('option', { key: x.id, value: x.id,}, codeName(people, x), " · "  , years(x))
+                  ))
+                )
+                , React.createElement('span', { className: "mt-1 block text-sm leading-relaxed text-[var(--muted)]"    ,}, "Bắt buộc chọn trước khi lưu: người mới sẽ nằm phía trên người được chọn, có đường nối xuống và mã cây tính lại từ gốc mới — không đứng riêng thành ô không liên hệ."
+
+
+                )
+              )
+            )
+
+            , draft.supplementChildId && supplementChild && (
+              React.createElement('div', { className: "rounded-lg bg-[var(--surface-2)] px-3 py-2.5 text-[15px] leading-relaxed sm:col-span-2"      ,}, "Người này sẽ thành cha/mẹ huyết thống của"
+                       , " "
+                , React.createElement('strong', null, supplementChild.name), " (đang là đầu nhánh, trường huyết thống đang trống sẽ được điền)."
+                , React.createElement('label', { className: "mt-2 block" ,}
+                  , React.createElement('span', { className: labelCls,}, "Thứ tự sinh của "    , supplementChild.name, " trong anh chị em *"     )
+                  , React.createElement('input', { 'aria-label': "Thứ tự sinh của người con hiện tại"       , inputMode: "numeric",
+                    value: _nullishCoalesce(draft.supplementChildOrder, () => ( "")),
+                    onChange: (e) => props.onChange(p, numOrUndef(e.target.value)),
+                    className: inputCls,} )
+                )
+                , React.createElement('label', { className: "mt-2 block" ,}
+                  , React.createElement('span', { className: labelCls,}, "Họ tên "
+                      , p.gender === "nam" ? "vợ" : "chồng", " của người bổ sung (cha/mẹ còn lại, để trống nếu chưa rõ)"
+                  )
+                  , React.createElement('input', { 'aria-label': "Họ tên vợ chồng của người bổ sung"       ,
+                    value: _nullishCoalesce(draft.supplementSpouseName, () => ( "")),
+                    onChange: (e) => props.onChange(p, undefined, e.target.value),
+                    className: inputCls, placeholder: "Ví dụ: Trần Thị Lan"    ,} )
+                )
+                , React.createElement('p', { className: "mt-1.5 text-sm text-[var(--muted)]"  ,}, "Nếu nhập tên vợ/chồng ở trên, hồ sơ đó được tạo luôn và gắn làm cha/mẹ còn lại của "
+                                     , supplementChild.name, "."
+                )
+              )
+            )
+
+            , kind === "spouse" && (
+              React.createElement(React.Fragment, null
+                , React.createElement('label', null
+                  , React.createElement('span', { className: labelCls,}, "Vợ/chồng của người trong họ"    )
+                  , React.createElement('select', { 'aria-label': "Người trong họ"  , value: _nullishCoalesce(p.spouseOfId, () => ( "")),
+                    onChange: (e) => set({ spouseOfId: e.target.value }), className: inputCls,}
+                    , bloodPeople.map((x) => (
+                      React.createElement('option', { key: x.id, value: x.id,}, codeName(people, x))
+                    ))
+                  )
+                )
+                , React.createElement('label', null
+                  , React.createElement('span', { className: labelCls,}, "Thứ tự vợ/chồng"  )
+                  , React.createElement('select', { 'aria-label': "Thứ tự vợ chồng"   , value: _nullishCoalesce(p.spouseOrder, () => ( 1)),
+                    onChange: (e) => set({ spouseOrder: Number(e.target.value)  }), className: inputCls,}
+                    , React.createElement('option', { value: 1,}, "A — thứ 1"   )
+                    , React.createElement('option', { value: 2,}, "B — thứ 2"   )
+                    , React.createElement('option', { value: 3,}, "C — thứ 3"   )
+                  )
+                )
+                , React.createElement('label', { className: "block"  ,}
+                  , React.createElement('span', { className: labelCls,}, "Cả / thứ" )
+                  , React.createElement('select', { 'aria-label': "Cả hoặc thứ", value: p.spouseRank || "",
+                      onChange: (e) => set({ spouseRank: e.target.value || undefined }),
+                      className: inputCls,}
+                    , React.createElement('option', { value: "",}, "Chưa ghi" )
+                    , React.createElement('option', { value: "ca",}, "Cả" )
+                    , React.createElement('option', { value: "thu",}, "Thứ" )
+                  )
+                  , React.createElement('span', { className: "mt-1 block text-sm text-[var(--muted)]"  ,}, "Để gọi Mẹ cả / Mẹ thứ, Bà cả / Bà thứ… khi cha, ông có nhiều vợ." )
+                )
+                , React.createElement('label', { className: "flex min-h-[50px] items-center gap-2.5 text-base font-medium sm:col-span-2"      ,}
+                  , React.createElement('input', { type: "checkbox", checked: !!p.divorced, className: "h-6 w-6 accent-[#14532d]"  ,
+                    onChange: (e) => set({ divorced: e.target.checked || undefined }),} ), "Đã ly hôn (hiện dòng “Đã ly hôn” trong ô tên)"
+
+                )
+              )
+            )
+
+            , kind === "step" && (
+              React.createElement('label', { className: "sm:col-span-2",}
+                , React.createElement('span', { className: labelCls,}, "Con riêng của vợ/chồng"   )
+                , React.createElement('select', { 'aria-label': "Vợ chồng liên kết"   , value: _nullishCoalesce(p.stepParentId, () => ( "")),
+                  onChange: (e) => set({ stepParentId: e.target.value }), className: inputCls,}
+                  , spousePeople.map((x) => (
+                    React.createElement('option', { key: x.id, value: x.id,}, codeName(people, x), " (" , spouseRole(people, x), ")")
+                  ))
+                )
+              )
+            )
+
+            , React.createElement('label', { className: "sm:col-span-2",}
+              , React.createElement('span', { className: labelCls,}, "Ghi chú" )
+              , React.createElement('textarea', { 'aria-label': "Ghi chú" , value: _nullishCoalesce(p.note, () => ( "")), rows: 3,
+                onChange: (e) => set({ note: e.target.value || undefined }),
+                className: "w-full rounded-lg border border-[var(--line)] bg-white px-3 py-2.5 text-base"       ,
+                placeholder: "Hiện trong vùng thông tin dưới cùng và chi tiết người."          ,} )
+            )
+          )
+
+          , props.errors.length > 0 && (
+            React.createElement('ul', { className: "mt-3 list-disc space-y-1 rounded-lg bg-[#fbeae7] px-6 py-2.5 text-[15px] font-medium text-[var(--danger)]"         ,}
+              , props.errors.map((e, i) => React.createElement('li', { key: i,}, e))
+            )
+          )
+
+          , React.createElement('div', { className: "mt-4 grid grid-cols-2 gap-2"   ,}
+            , React.createElement('button', { type: "button", onClick: props.onCancel, disabled: props.busy,
+              className: "min-h-[54px] rounded-lg border-2 border-[var(--line)] bg-white text-base font-bold"      ,}, "Hủy")
+            , React.createElement('button', { type: "button", onClick: props.onSave, disabled: props.busy,
+              className: "inline-flex min-h-[54px] items-center justify-center gap-1.5 rounded-lg bg-[var(--green)] text-base font-bold text-white disabled:opacity-60"          ,}
+              , React.createElement(Save, { size: 18,} ), " " , props.busy ? "Đang lưu…" : "Lưu hồ sơ"
+            )
+          )
+        )
+      )
+    )
+  );
+}
+
+/* ================= Biểu mẫu thêm cha, mẹ =================
+   Nhập cha và/hoặc mẹ. Đã có cha hoặc mẹ thì chỉ hiện mục người còn thiếu,
+   không ghi đè người đã có. */
+
+function ParentsForm(props
+
+
+) {
+  const { draft, people } = props;
+  const child = mapOf(people).get(draft.childId);
+  const existing = child ? parentsOf(people, child) : {};
+  const bothExist = !!existing.father && !!existing.mother;
+  const inputCls = "min-h-[50px] w-full rounded-lg border border-[var(--line)] bg-white px-3 py-2.5 text-base";
+  const labelCls = "mb-1 block text-[15px] font-semibold";
+  const numOrUndef = (v) => {
+    const n = Number(v);
+    return v.trim() && Number.isFinite(n) ? n : undefined;
+  };
+
+  const parentSection = (which, title) => {
+    const input = draft[which];
+    const set = (patch) =>
+      props.onChange({ ...draft, [which]: { ...input, ...patch } });
+    return (
+      React.createElement('fieldset', { className: "rounded-xl border border-[var(--line)] bg-[var(--surface-2)] p-3.5"    ,}
+        , React.createElement('legend', { className: "px-1 text-base font-extrabold text-[var(--green-dark)]"   ,}, title)
+        , React.createElement('div', { className: "grid gap-3 sm:grid-cols-2"  ,}
+          , React.createElement('label', { className: "sm:col-span-2",}
+            , React.createElement('span', { className: labelCls,}, "Họ tên "  , title.toLowerCase())
+            , React.createElement('input', { 'aria-label': `Họ tên ${title.toLowerCase()}`, value: input.name,
+              onChange: (e) => set({ name: e.target.value }),
+              className: inputCls, placeholder: which === "father" ? "Ví dụ: Nguyễn Văn Phúc" : "Ví dụ: Trần Thị Lan",} )
+          )
+          , React.createElement('label', null
+            , React.createElement('span', { className: labelCls,}, "Năm sinh" )
+            , React.createElement('input', { 'aria-label': `Năm sinh ${title.toLowerCase()}`, inputMode: "numeric", value: _nullishCoalesce(input.birth, () => ( "")),
+              onChange: (e) => set({ birth: numOrUndef(e.target.value) }), className: inputCls, placeholder: "1870",} )
+          )
+          , React.createElement('label', null
+            , React.createElement('span', { className: labelCls,}, "Năm mất (trống nếu còn sống)"     )
+            , React.createElement('input', { 'aria-label': `Năm mất ${title.toLowerCase()}`, inputMode: "numeric", value: _nullishCoalesce(input.death, () => ( "")),
+              onChange: (e) => set({ death: numOrUndef(e.target.value) }), className: inputCls, placeholder: "1945",} )
+          )
+          , React.createElement('label', null
+            , React.createElement('span', { className: labelCls,}, "Ngày giỗ âm lịch (ngày/tháng)"    )
+            , React.createElement('input', { 'aria-label': `Ngày giỗ âm lịch ${title.toLowerCase()}`, value: _nullishCoalesce(input.gioAm, () => ( "")),
+              onChange: (e) => set({ gioAm: e.target.value || undefined }),
+              className: inputCls, placeholder: "Ví dụ: 12/3"  ,} )
+          )
+          , React.createElement('label', null
+            , React.createElement('span', { className: labelCls,}, "Ghi chú" )
+            , React.createElement('input', { 'aria-label': `Ghi chú ${title.toLowerCase()}`, value: _nullishCoalesce(input.note, () => ( "")),
+              onChange: (e) => set({ note: e.target.value || undefined }), className: inputCls,} )
+          )
+        )
+      )
+    );
+  };
+
+  return (
+    React.createElement('div', { className: "fixed inset-0 z-50 overflow-y-auto bg-black/45 px-3 pb-6 pt-[max(1rem,var(--safe-area-inset-top))]"       ,}
+      , React.createElement('div', { className: "flex min-h-full items-start justify-center py-2"    ,}
+        , React.createElement('div', { className: "w-full max-w-xl rounded-2xl bg-white p-5 shadow-2xl"     ,}
+          , React.createElement('div', { className: "flex items-start justify-between gap-2"   ,}
+            , React.createElement('h2', { className: "text-lg font-extrabold leading-snug text-[var(--green-dark)] [overflow-wrap:anywhere]"    ,}, "Thêm cha, mẹ cho "
+                  , _nullishCoalesce(_optionalChain([child, 'optionalAccess', _161 => _161.name]), () => ( ""))
+            )
+            , React.createElement('button', { type: "button", 'aria-label': "Đóng biểu mẫu thêm cha mẹ"     , onClick: props.onCancel,
+              className: "shrink-0 rounded-full border border-[var(--line)] px-2.5 py-1 text-lg font-extrabold leading-none"        , title: "Đóng",}, "✕")
+          )
+          , bothExist ? (
+            React.createElement('p', { className: "mt-2 text-[15px] leading-relaxed"  ,}
+              , _optionalChain([child, 'optionalAccess', _162 => _162.name]), " đã có cả cha ("     , React.createElement('strong', null, existing.father.name), ") và mẹ ("
+              , React.createElement('strong', null, existing.mother.name), ") trong dữ liệu nên không thêm nữa, để không ghi đè người đã có. Muốn đổi, hãy sửa trực tiếp hồ sơ cha/mẹ."
+
+            )
+          ) : (
+            React.createElement(React.Fragment, null
+              , React.createElement('p', { className: "mt-1 text-[15px] leading-relaxed"  ,}
+                , existing.father && React.createElement(React.Fragment, null, "Đã có cha: "   , React.createElement('strong', null, existing.father.name), " — chỉ bổ sung mẹ còn thiếu. "        )
+                , existing.mother && React.createElement(React.Fragment, null, "Đã có mẹ: "   , React.createElement('strong', null, existing.mother.name), " — chỉ bổ sung cha còn thiếu. "        )
+                , !existing.father && !existing.mother && (
+                  React.createElement(React.Fragment, null, "Nhập cha, mẹ hoặc cả hai; để trống họ tên người chưa rõ. Cha mẹ mới sẽ hiện trên đầu sơ đồ, "
+                           , _optionalChain([child, 'optionalAccess', _163 => _163.name]), " lùi xuống một đời."    )
+                )
+              )
+              , React.createElement('div', { className: "mt-3 space-y-3" ,}
+                , !existing.father && parentSection("father", "Cha")
+                , !existing.mother && parentSection("mother", "Mẹ")
+              )
+            )
+          )
+          , props.errors.length > 0 && (
+            React.createElement('ul', { className: "mt-3 list-disc space-y-1 rounded-lg bg-[#fbeae7] px-6 py-2.5 text-[15px] font-medium text-[var(--danger)]"         ,}
+              , props.errors.map((e, i) => React.createElement('li', { key: i,}, e))
+            )
+          )
+          , React.createElement('div', { className: "mt-4 grid grid-cols-2 gap-2"   ,}
+            , React.createElement('button', { type: "button", onClick: props.onCancel, disabled: props.busy,
+              className: "min-h-[54px] rounded-lg border-2 border-[var(--line)] bg-white text-base font-bold"      ,}
+              , bothExist ? "Đóng" : "Hủy"
+            )
+            , !bothExist && (
+              React.createElement('button', { type: "button", onClick: props.onSave, disabled: props.busy,
+                className: "inline-flex min-h-[54px] items-center justify-center gap-1.5 rounded-lg bg-[var(--green)] text-base font-bold text-white disabled:opacity-60"          ,}
+                , React.createElement(Save, { size: 18,} ), " " , props.busy ? "Đang lưu…" : "Lưu cha, mẹ"
+              )
+            )
+          )
+        )
+      )
+    )
+  );
+}
+
+/* ================= Biểu mẫu thêm anh, chị, em ================= */
+
+function SiblingForm(props
+
+
+) {
+  const { draft, people } = props;
+  const p = draft.person;
+  const target = mapOf(people).get(draft.targetId);
+  const set = (patch) => props.onChange({ ...p, ...patch });
+  const inputCls = "min-h-[50px] w-full rounded-lg border border-[var(--line)] bg-white px-3 py-2.5 text-base";
+  const labelCls = "mb-1 block text-[15px] font-semibold";
+  const numOrUndef = (v) => {
+    const n = Number(v);
+    return v.trim() && Number.isFinite(n) ? n : undefined;
+  };
+
+  return (
+    React.createElement('div', { className: "fixed inset-0 z-50 overflow-y-auto bg-black/45 px-3 pb-6 pt-[max(1rem,var(--safe-area-inset-top))]"       ,}
+      , React.createElement('div', { className: "flex min-h-full items-start justify-center py-2"    ,}
+        , React.createElement('div', { className: "w-full max-w-xl rounded-2xl bg-white p-5 shadow-2xl"     ,}
+          , React.createElement('div', { className: "flex items-start justify-between gap-2"   ,}
+            , React.createElement('h2', { className: "text-lg font-extrabold leading-snug text-[var(--green-dark)] [overflow-wrap:anywhere]"    ,}, "Thêm anh, chị, em cho "
+                   , _nullishCoalesce(_optionalChain([target, 'optionalAccess', _164 => _164.name]), () => ( ""))
+            )
+            , React.createElement('button', { type: "button", 'aria-label': "Đóng biểu mẫu thêm anh chị em"      , onClick: props.onCancel,
+              className: "shrink-0 rounded-full border border-[var(--line)] px-2.5 py-1 text-lg font-extrabold leading-none"        , title: "Đóng",}, "✕")
+          )
+          , React.createElement('p', { className: "mt-1 text-[15px] leading-relaxed"  ,}
+            , _optionalChain([target, 'optionalAccess', _165 => _165.bloodParentId])
+              ? React.createElement(React.Fragment, null, "Người mới dùng chung cha mẹ với "       , target.name, " và hiện cùng hàng anh em theo thứ tự sinh."          )
+              : React.createElement(React.Fragment, null, _optionalChain([target, 'optionalAccess', _166 => _166.name]), " chưa có cha mẹ trong dữ liệu: người mới hiện cạnh "            , _optionalChain([target, 'optionalAccess', _167 => _167.name]), " ở hàng trên cùng của sơ đồ, cùng đời, không tạo ô cha mẹ giả."
+                             )
+          )
+          , React.createElement('div', { className: "mt-3 grid gap-3 sm:grid-cols-2"   ,}
+            , React.createElement('label', { className: "sm:col-span-2",}
+              , React.createElement('span', { className: labelCls,}, "Họ tên *"  )
+              , React.createElement('input', { 'aria-label': "Họ tên anh chị em"    , value: p.name,
+                onChange: (e) => set({ name: e.target.value }),
+                className: inputCls, placeholder: "Ví dụ: Nguyễn Văn An"    ,} )
+            )
+            , React.createElement('label', null
+              , React.createElement('span', { className: labelCls,}, "Giới tính" )
+              , React.createElement('select', { 'aria-label': "Giới tính anh chị em"    , value: p.gender,
+                onChange: (e) => set({ gender: e.target.value  }), className: inputCls,}
+                , React.createElement('option', { value: "nam",}, "Nam")
+                , React.createElement('option', { value: "nu",}, "Nữ")
+              )
+            )
+            , React.createElement('label', null
+              , React.createElement('span', { className: labelCls,}, "Thứ tự sinh trong cùng một bà mẹ *"       )
+              , React.createElement('input', { 'aria-label': "Thứ tự sinh anh chị em"     , inputMode: "numeric", value: _nullishCoalesce(p.birthOrder, () => ( "")),
+                onChange: (e) => set({ birthOrder: numOrUndef(e.target.value) }), className: inputCls,} )
+            )
+            , React.createElement('label', null
+              , React.createElement('span', { className: labelCls,}, "Năm sinh" )
+              , React.createElement('input', { 'aria-label': "Năm sinh anh chị em"    , inputMode: "numeric", value: _nullishCoalesce(p.birth, () => ( "")),
+                onChange: (e) => set({ birth: numOrUndef(e.target.value) }), className: inputCls, placeholder: "1975",} )
+            )
+            , React.createElement('label', null
+              , React.createElement('span', { className: labelCls,}, "Năm mất (trống nếu còn sống)"     )
+              , React.createElement('input', { 'aria-label': "Năm mất anh chị em"    , inputMode: "numeric", value: _nullishCoalesce(p.death, () => ( "")),
+                onChange: (e) => set({ death: numOrUndef(e.target.value) }), className: inputCls, placeholder: "2018",} )
+            )
+            , React.createElement('label', null
+              , React.createElement('span', { className: labelCls,}, "Ngày giỗ âm lịch (ngày/tháng)"    )
+              , React.createElement('input', { 'aria-label': "Ngày giỗ âm lịch anh chị em"      , value: _nullishCoalesce(p.gioAm, () => ( "")),
+                onChange: (e) => set({ gioAm: e.target.value || undefined }),
+                className: inputCls, placeholder: "Ví dụ: 12/3"  ,} )
+            )
+            , React.createElement('label', { className: "flex min-h-[50px] items-center gap-2.5 text-base font-medium"     ,}
+              , React.createElement('input', { type: "checkbox", checked: !!p.adopted, className: "h-6 w-6 accent-[#14532d]"  ,
+                onChange: (e) => set({ adopted: e.target.checked || undefined }),} ), "Con nuôi (như con đẻ trong cây)"
+
+            )
+            , React.createElement('label', { className: "sm:col-span-2",}
+              , React.createElement('span', { className: labelCls,}, "Ghi chú" )
+              , React.createElement('textarea', { 'aria-label': "Ghi chú anh chị em"    , value: _nullishCoalesce(p.note, () => ( "")), rows: 3,
+                onChange: (e) => set({ note: e.target.value || undefined }),
+                className: "w-full rounded-lg border border-[var(--line)] bg-white px-3 py-2.5 text-base"       ,} )
+            )
+          )
+          , props.errors.length > 0 && (
+            React.createElement('ul', { className: "mt-3 list-disc space-y-1 rounded-lg bg-[#fbeae7] px-6 py-2.5 text-[15px] font-medium text-[var(--danger)]"         ,}
+              , props.errors.map((e, i) => React.createElement('li', { key: i,}, e))
+            )
+          )
+          , React.createElement('div', { className: "mt-4 grid grid-cols-2 gap-2"   ,}
+            , React.createElement('button', { type: "button", onClick: props.onCancel, disabled: props.busy,
+              className: "min-h-[54px] rounded-lg border-2 border-[var(--line)] bg-white text-base font-bold"      ,}, "Hủy")
+            , React.createElement('button', { type: "button", onClick: props.onSave, disabled: props.busy,
+              className: "inline-flex min-h-[54px] items-center justify-center gap-1.5 rounded-lg bg-[var(--green)] text-base font-bold text-white disabled:opacity-60"          ,}
+              , React.createElement(Save, { size: 18,} ), " " , props.busy ? "Đang lưu…" : "Lưu anh, chị, em"
+            )
+          )
+        )
+      )
+    )
+  );
+}
 
 ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(App, null));
 
