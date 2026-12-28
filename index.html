@@ -4131,6 +4131,53 @@ function TreeDiagram(props
   const [panelOpen, setPanelOpen] = useState(false);
   const scrollRef = useRef(null);
   const coordsRef = useRef(new Map());
+  /* Chụm hai ngón tay để phóng to/thu nhỏ sơ đồ trên điện thoại:
+     một ngón vẫn kéo cuộn như thường, hai ngón đổi mức zoom của sơ đồ
+     và giữ điểm giữa hai ngón đứng yên. Mức thu nhỏ nhất tính theo bề
+     rộng cây để thu được hết toàn bộ sơ đồ vừa màn hình. */
+  const zoomRef = useRef(zoom);
+  zoomRef.current = zoom;
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    let startDist = 0, startZoom = 1, midX = 0, midY = 0, contentX = 0, contentY = 0, minZoom = 0.05;
+    const dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    const onStart = (e) => {
+      if (e.touches.length !== 2) return;
+      const r = el.getBoundingClientRect();
+      startDist = dist(e.touches);
+      startZoom = zoomRef.current;
+      const fullW = Math.max(1, el.scrollWidth / startZoom);
+      const fullH = Math.max(1, el.scrollHeight / startZoom);
+      minZoom = Math.max(0.02, Math.min(0.3, (el.clientWidth / fullW) * 0.98, (el.clientHeight / fullH) * 0.98));
+      midX = (e.touches[0].clientX + e.touches[1].clientX) / 2 - r.left;
+      midY = (e.touches[0].clientY + e.touches[1].clientY) / 2 - r.top;
+      contentX = (el.scrollLeft + midX) / startZoom;
+      contentY = (el.scrollTop + midY) / startZoom;
+    };
+    const onMove = (e) => {
+      if (e.touches.length !== 2 || !startDist) return;
+      e.preventDefault();
+      const z = Math.max(minZoom, Math.min(2.5, startZoom * dist(e.touches) / startDist));
+      setZoom(+z.toFixed(3));
+      requestAnimationFrame(() => {
+        el.scrollLeft = contentX * z - midX;
+        el.scrollTop = contentY * z - midY;
+      });
+    };
+    const onEnd = () => { startDist = 0; };
+    el.addEventListener("touchstart", onStart, { passive: true });
+    el.addEventListener("touchmove", onMove, { passive: false });
+    el.addEventListener("touchend", onEnd);
+    el.addEventListener("touchcancel", onEnd);
+    return () => {
+      el.removeEventListener("touchstart", onStart);
+      el.removeEventListener("touchmove", onMove);
+      el.removeEventListener("touchend", onEnd);
+      el.removeEventListener("touchcancel", onEnd);
+    };
+  }, []);
+
   const roots = props.roots;
   const rootsKey = roots.map((r) => r.id).join(",");
   const topDepth = roots.length ? Math.min(...roots.map((r) => bloodDepth(people, r))) : 1;
