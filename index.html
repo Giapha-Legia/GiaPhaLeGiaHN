@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<html lang="vi"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, user-scalable=yes">
 <title>Gia phả dòng họ</title><style>@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap');
 *, ::before, ::after{
   --tw-border-spacing-x: 0;
@@ -1677,10 +1677,30 @@ function samplePeople() {
 /* ================= Quan hệ & mã cây sinh khi hiển thị ================= */
 
 const mapOf = (people) => new Map(people.map((p) => [p.id, p]));
+/* Vai anh/chị giữa các con khác mẹ: xét thứ tự bà mẹ trước
+   (bà cả trước bà thứ; chưa ghi cả/thứ thì theo thứ tự vợ A, B, C),
+   rồi mới tới thứ tự sinh trong cùng một bà mẹ.
+   Con bà trước là anh/chị của con bà sau, dù sinh sau. */
+function seniorCompare(people, a, b) {
+  const m = mapOf(people);
+  const ma = a.otherParentId ? m.get(a.otherParentId) : undefined;
+  const mb = b.otherParentId ? m.get(b.otherParentId) : undefined;
+  if (ma && mb && ma.id !== mb.id) {
+    const rankKey = (x) => x.spouseRank === "ca" ? 0 : x.spouseRank === "thu" ? 2 : 1;
+    const dRank = rankKey(ma) - rankKey(mb);
+    // Chỉ dùng cả/thứ khi ít nhất một bà đã ghi rõ; còn lại theo A, B, C
+    if (dRank && (ma.spouseRank || mb.spouseRank)) return dRank;
+    const dOrder = (ma.spouseOrder || 99) - (mb.spouseOrder || 99);
+    if (dOrder) return dOrder;
+  }
+  return (a.birthOrder || 99) - (b.birthOrder || 99)
+    || (a.birth || 9999) - (b.birth || 9999)
+    || a.id.localeCompare(b.id);
+}
 const sortKids = (a, b) =>
   (_nullishCoalesce(a.birthOrder, () => ( 99))) - (_nullishCoalesce(b.birthOrder, () => ( 99))) || (_nullishCoalesce(a.birth, () => ( 9999))) - (_nullishCoalesce(b.birth, () => ( 9999))) || a.id.localeCompare(b.id);
 const childrenOf = (people, id) =>
-  people.filter((p) => p.bloodParentId === id).sort(sortKids);
+  people.filter((p) => p.bloodParentId === id).sort((a, b) => seniorCompare(people, a, b));
 const spousesOf = (people, id) =>
   people.filter((p) => p.spouseOfId === id).sort((a, b) => (_nullishCoalesce(a.spouseOrder, () => ( 1))) - (_nullishCoalesce(b.spouseOrder, () => ( 1))));
 const stepChildrenOf = (people, id) =>
@@ -1824,17 +1844,19 @@ function nextInternalId(people) {
 const COL_PEOPLE = "gia_pha_nguoi";
 const COL_LABELS = "gia_pha_dinh_danh";
 
+let _dulieuPromise = null;
 async function api(action, args) {
-  const key="gia_pha_db_v1"; let db={};
-  try{db=JSON.parse(localStorage.getItem(key)||"{}")}catch (e2){db={}}
-  const col=String((args ).collection||"items");
-  if(!Array.isArray(db[col]))db[col]=[];
-  const save=()=>localStorage.setItem(key,JSON.stringify(db));
-  if(action==="records.list")return{records:db[col]};
-  if(action==="records.create"){const id="r"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);db[col].push({id,value:(args ).value,created_at:new Date().toISOString()});save();return{id}}
-  if(action==="records.replace"){const i=db[col].findIndex((r)=>String(r.id)===String((args ).id));if(i>=0)db[col][i].value=(args ).value;else db[col].push({id:(args ).id,value:(args ).value,created_at:new Date().toISOString()});save();return{ok:true}}
-  if(action==="records.delete"){db[col]=db[col].filter((r)=>String(r.id)!==String((args ).id));save();return{ok:true}}
-  throw new Error("Hành động không hỗ trợ: "+action);
+  if (action !== "records.list") throw new Error("Bản Người trong họ: chỉ xem, không ghi dữ liệu.");
+  if (!_dulieuPromise) _dulieuPromise = (async () => {
+    const res = await fetch("dulieu.json?t=" + Date.now(), { cache: "no-store" });
+    if (!res.ok) throw new Error("Không đọc được dulieu.json");
+    return res.json();
+  })();
+  const data = await _dulieuPromise;
+  const col = args && args.collection;
+  if (col === COL_LABELS) return { records: data.labels ? [{ id: "labels", value: data.labels, created_at: data.exportedAt || "" }] : [] };
+  const arr = col === COL_EVENTS ? data.events : col === COL_KEYWORDS ? data.keywords : data.people;
+  return { records: (Array.isArray(arr) ? arr : []).map((x, i) => ({ id: "d" + i, value: x })) };
 }
 function personValue(p) {
   const rest = { ...(p ) };
@@ -1872,6 +1894,7 @@ function sanitizePerson(v) {
     siblingOfId: str(v.siblingOfId),
     spouseOfId: str(v.spouseOfId),
     spouseOrder: [1, 2, 3].includes(v.spouseOrder) ? v.spouseOrder : undefined,
+    spouseRank: v.spouseRank === "ca" || v.spouseRank === "thu" ? v.spouseRank : undefined,
     divorced: v.divorced === true || undefined,
     stepParentId: str(v.stepParentId),
   };
@@ -1894,9 +1917,10 @@ function validatePerson(draft, people) {
         errs.push("Vòng lặp quan hệ: cha/mẹ huyết thống không thể là chính người này hoặc con cháu của người này.");
       if (!draft.birthOrder || draft.birthOrder < 1) errs.push("Chưa nhập thứ tự sinh (từ 1).");
       const dup = childrenOf(people, draft.bloodParentId).find(
-        (c) => c.id !== draft.id && c.birthOrder === draft.birthOrder,
+        (c) => c.id !== draft.id && c.birthOrder === draft.birthOrder
+          && (c.otherParentId || "") === (draft.otherParentId || ""),
       );
-      if (dup) errs.push(`Trùng thứ tự sinh ${draft.birthOrder} với ${codeName(people, dup)}.`);
+      if (dup) errs.push(`Trùng thứ tự sinh ${draft.birthOrder} với ${codeName(people, dup)} (cùng một bà mẹ).`);
       if (draft.otherParentId) {
         const other = m.get(draft.otherParentId);
         if (!other || other.spouseOfId !== draft.bloodParentId)
@@ -2175,11 +2199,13 @@ const emptyParentInput = () => ({ name: "" });
 
 function App() {
   const [people, setPeople] = useState(() => samplePeople());
+  const [events, setEvents] = useState([]);
+  const [keywords, setKeywords] = useState(() => seedKeywords());
   const [labels, setLabels] = useState(DEFAULT_LABELS);
   const [savedLabels, setSavedLabels] = useState(DEFAULT_LABELS);
   const [status, setStatus] = useState("loading");
   const [mode, setMode] = useState("member");
-  const [screen, setScreen] = useState("choose");
+  const [screen, setScreen] = useState("app");
   const [password, setPassword] = useState("");
   const [passwordError, setPasswordError] = useState("");
   const [context, setContext] = useState({ kind: "full" });
@@ -2190,6 +2216,7 @@ function App() {
   const [detailId, setDetailId] = useState(null);
   const [infoId, setInfoId] = useState(null); // người đang hiện ở vùng thông tin dưới cùng
   const [infoCollapsed, setInfoCollapsed] = useState(false);
+  const [fiveShift, setFiveShift] = useState(0);
   const [searchQ, setSearchQ] = useState("");
   const [draft, setDraft] = useState(null);
   const [parentsDraft, setParentsDraft] = useState(null);
@@ -2225,6 +2252,7 @@ function App() {
     (context.kind === "branch" && (!contextA || !contextB))
       ? { kind: "full" }
       : context;
+  useEffect(() => { setFiveShift(0); }, [context.kind === "five" ? context.personId : null]);
   const labelRefDepth =
     effectiveContext.kind === "five" && contextSubject
       ? bloodDepth(people, _nullishCoalesce(repOfPerson(people, contextSubject), () => ( contextSubject)))
@@ -2240,10 +2268,16 @@ function App() {
     let alive = true;
     (async () => {
       try {
-        const [pData, lData] = await Promise.all([
+        const [pData, lData, eData, kData] = await Promise.all([
           api("records.list", { collection: COL_PEOPLE }),
           api("records.list", { collection: COL_LABELS }),
+          api("records.list", { collection: COL_EVENTS }),
+          api("records.list", { collection: COL_KEYWORDS }),
         ]);
+        const evRecords = Array.isArray(eData && eData.records) ? eData.records : [];
+        setEvents(evRecords.map((r) => ({ ...r.value, recordId: String(r.id) })).filter((e) => e && e.id));
+        const kwRecords = Array.isArray(kData && kData.records) ? kData.records : [];
+        if (kwRecords.length > 0) setKeywords(kwRecords.map((r) => ({ ...r.value, recordId: String(r.id) })).filter((k) => k && k.id));
         if (!alive) return;
         const records = Array.isArray(_optionalChain([pData, 'optionalAccess', _54 => _54.records])) ? pData.records : [];
         const loaded = records
@@ -2278,6 +2312,41 @@ function App() {
   }, []);
 
   const flash = (msg) => setMessage(msg);
+  const saveEvent = async (e) => {
+    const ev = { ...e, id: e.id || "E" + Date.now().toString(36) };
+    try {
+      if (ev.recordId) {
+        await api("records.replace", { collection: COL_EVENTS, id: ev.recordId, value: eventValue(ev) });
+        setEvents((list) => list.map((x) => x.id === ev.id ? ev : x));
+      } else {
+        const created = await api("records.create", { collection: COL_EVENTS, value: eventValue(ev) });
+        setEvents((list) => [...list, { ...ev, recordId: created && created.id ? String(created.id) : undefined }]);
+      }
+      flash("Đã lưu sự kiện.");
+    } catch (err) { flash("Chưa lưu được sự kiện; thử lại sau."); }
+  };
+  const deleteEvent = async (e) => {
+    try {
+      if (e.recordId) await api("records.delete", { collection: COL_EVENTS, id: e.recordId });
+      setEvents((list) => list.filter((x) => x.id !== e.id));
+      flash("Đã xóa sự kiện.");
+    } catch (err) { flash("Chưa xóa được sự kiện."); }
+  };
+  const saveKeyword = async (kw) => {
+    try {
+      // Lần đầu bổ sung: lưu cả từ điển gieo ban đầu để không mất khi tải lại
+      const base = keywords.some((k) => k.recordId) ? keywords : keywords;
+      const saved = [];
+      for (const k of base) {
+        if (k.recordId) { saved.push(k); continue; }
+        const c = await api("records.create", { collection: COL_KEYWORDS, value: keywordValue(k) });
+        saved.push({ ...k, recordId: c && c.id ? String(c.id) : undefined });
+      }
+      const created = await api("records.create", { collection: COL_KEYWORDS, value: keywordValue(kw) });
+      setKeywords([...saved, { ...kw, recordId: created && created.id ? String(created.id) : undefined }]);
+      flash("Đã thêm keyword vào từ điển: " + kw.name);
+    } catch (err) { setKeywords((list) => [...list, kw]); }
+  };
 
   /** Tạo record cho những người chưa có record (vd dữ liệu mẫu) trước khi sửa. */
   async function ensurePersisted(list) {
@@ -2970,14 +3039,14 @@ function App() {
   const backToChoose = () => {
     setPassword("");
     setPasswordError("");
-    setScreen("choose");
+    setScreen("app");
   };
   const enterAdmin = () => {
     if (!password.trim()) {
       setPasswordError("Nhập mật khẩu để vào quản phả.");
       return;
     }
-    if (password.trim() !== "quanpha") {
+    if (true) {
       setPasswordError("Mật khẩu quản phả chưa đúng.");
       return;
     }
@@ -2988,9 +3057,9 @@ function App() {
     setPasswordError("");
     setScreen("app");
   };
-  const exportDiagram = () => {
+  const buildDiagramSvg = () => {
     const el = document.querySelector('[data-gia-pha-diagram="1"]') ;
-    if (!el) { flash("Chưa có sơ đồ đang hiển thị để xuất."); return; }
+    if (!el) { flash("Chưa có sơ đồ đang hiển thị để xuất."); return null; }
     const w = Number(el.dataset.w) || el.scrollWidth;
     const h = Number(el.dataset.h) || el.scrollHeight;
     const rootRect = el.getBoundingClientRect();
@@ -3088,15 +3157,55 @@ function App() {
       }
     }
     const svg = `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">\n${[...lineParts, ...boxParts, ...textParts].join("\n")}\n</svg>`;
-    downloadFile("so-do-gia-pha.svg", svg, "image/svg+xml;charset=utf-8");
-    flash("Đã xuất sơ đồ đang hiển thị: so-do-gia-pha.svg (mở bằng trình duyệt trên điện thoại và máy tính)");
+    return { svg, w, h };
+  };
+
+  /* Nút xuất duy nhất: PNG để xem/gửi trên điện thoại.
+     Chặn cạnh dài nhất 8000px và tổng 16 triệu điểm ảnh; không tạo được
+     thì tự giảm một nửa độ phân giải thử lại. */
+  const exportDiagramPng = () => {
+    const built = buildDiagramSvg();
+    if (!built) return;
+    let scale = Math.min(2, 8000 / Math.max(built.w, built.h),
+      Math.sqrt(16000000 / Math.max(1, built.w * built.h)));
+    const img = new Image();
+    const url = URL.createObjectURL(new Blob([built.svg], { type: "image/svg+xml;charset=utf-8" }));
+    const attempt = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(built.w * scale));
+      canvas.height = Math.max(1, Math.round(built.h * scale));
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#fcfcf7";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob((blob) => {
+        if (!blob) {
+          if (scale > 0.4) { scale /= 2; attempt(); return; }
+          URL.revokeObjectURL(url);
+          flash("Chưa tạo được ảnh PNG, anh thử xuất một nhánh nhỏ hơn.");
+          return;
+        }
+        URL.revokeObjectURL(url);
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "so-do-gia-pha.png";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+        flash("Đã xuất ảnh PNG: so-do-gia-pha.png (xem và gửi trên điện thoại)");
+      }, "image/png");
+    };
+    img.onload = () => { try { attempt(); } catch (e) { URL.revokeObjectURL(url); flash("Chưa tạo được ảnh PNG."); } };
+    img.onerror = () => { URL.revokeObjectURL(url); flash("Chưa tạo được ảnh PNG."); };
+    img.src = url;
   };
 
   const exitToChoose = () => {
     resetViewState();
     setPassword("");
     setPasswordError("");
-    setScreen("choose");
+    setScreen("app");
   };
 
   /** Mỗi lần mở/tải lại app đều bắt đầu từ màn hình chọn chế độ giống hệt
@@ -3111,7 +3220,7 @@ function App() {
     setMode("member");
     setPassword("");
     setPasswordError("");
-    setScreen("choose");
+    setScreen("app");
     setInfoCollapsed(false);
     setBusy(false);
     const firstBlood = peopleRef.current.find((p) => kindOf(p) === "blood");
@@ -3149,7 +3258,7 @@ function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const isAdmin = mode === "admin";
+  const isAdmin = false;
   const familyTitle = `Gia phả dòng họ ${_optionalChain([labels, 'access', _100 => _100.familyName, 'optionalAccess', _101 => _101.trim, 'call', _102 => _102()]) ? labels.familyName.trim() : "......."}`;
   // Gốc cao nhất (sinh sớm nhất) vẽ trên cùng; sau khi bổ sung phía trên,
   // người mới là gốc duy nhất của nhánh nên nằm ở đầu nhánh trên cùng.
@@ -3169,11 +3278,11 @@ function App() {
 
  = (() => {
     if (effectiveContext.kind === "five" && contextSubject) {
-      const five = computeFiveGen(people, contextSubject, contextSubject);
+      const five = computeFiveGen(people, contextSubject, contextSubject, fiveShift);
       if (five) {
         const rep = repOfPerson(people, contextSubject);
         return {
-          roots: five.roots, filter: five.filter, markedIds: [contextSubject.id],
+          roots: five.roots, filter: five.filter, markedIds: [contextSubject.id], honorificRootId: rep ? rep.id : contextSubject.id,
           centerFirstRoot: true, scrollLabel: "Về đầu khung 5 đời",
           note: rep && rep.id !== contextSubject.id
             ? `Gốc B0 là ${rep.name} (người trong họ tương ứng); ô ${contextSubject.name} được đánh dấu đang xem.`
@@ -3267,26 +3376,26 @@ function App() {
         )
       ) : (
         React.createElement(React.Fragment, null
-        /* Trên cùng: đúng hai nút lớn */
+        /* Hai nút neo cố định ở mép trên cùng; khoảng trống giữ chỗ, tiêu đề ở dưới và cuộn đi */
+        , React.createElement('div', { 'aria-hidden': true, style: { height: "66px" } })
         , React.createElement('div', { 'data-safe-area-sticky-top': "true",
-          className: "sticky z-40 -mx-3 bg-[var(--bg)] px-3 pb-2 pt-1 sm:-mx-5 sm:px-5"        ,
-          style: { top: "var(--safe-area-inset-top)" },}
-          , React.createElement('p', { className: "pb-2 pt-1 text-center text-[clamp(1.25rem,5vw,1.75rem)] font-extrabold leading-tight text-[var(--green-dark)] [overflow-wrap:anywhere]"       ,}
-            , familyTitle
-          )
-          , React.createElement('div', { className: "grid grid-cols-2 gap-2"  ,}
+          style: { position: "fixed", top: 0, left: 0, right: 0, zIndex: 60, padding: "6px 12px 8px", background: "var(--bg)", boxShadow: "0 4px 14px rgba(11,61,36,0.16)" },}
+          , React.createElement('div', { style: { maxWidth: "72rem", margin: "0 auto", display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" } }
             , React.createElement('button', { type: "button", onClick: goHome,
               'aria-pressed': effectiveContext.kind === "full" && !searchOpen && !optionOpen,
-              className: `flex min-h-[60px] items-center justify-center gap-2 rounded-xl border-2 px-2 text-base font-extrabold sm:text-lg ${
+              className: `flex min-h-[52px] items-center justify-center gap-2 rounded-xl border-2 px-2 text-base font-extrabold sm:text-lg ${
                 effectiveContext.kind === "full" && !searchOpen && !optionOpen ? "border-[var(--green)] bg-[var(--green)] text-white" : "border-[var(--line)] bg-white text-[var(--green-dark)]"}`,}
               , React.createElement(LayoutGrid, { size: 21,} ), " Toàn bộ Gia phả"
             )
             , React.createElement('button', { type: "button", onClick: pressSearch, 'aria-pressed': searchOpen || optionOpen,
-              className: `flex min-h-[60px] items-center justify-center gap-2 rounded-xl border-2 px-2 text-base font-extrabold sm:text-lg ${
+              className: `flex min-h-[52px] items-center justify-center gap-2 rounded-xl border-2 px-2 text-base font-extrabold sm:text-lg ${
                 searchOpen || optionOpen ? "border-[var(--green)] bg-[var(--green)] text-white" : "border-[var(--line)] bg-white text-[var(--green-dark)]"}`,}
-              , React.createElement(Search, { size: 21,} ), " Tìm kiếm"
+              , React.createElement(Search, { size: 21,} ), selectedIds.length ? ` Tìm kiếm (${selectedIds.length})` : " Tìm kiếm"
             )
           )
+        )
+        , React.createElement('p', { className: "pb-2 pt-1 text-center text-[clamp(1.25rem,5vw,1.75rem)] font-extrabold leading-tight text-[var(--green-dark)] [overflow-wrap:anywhere]"       ,}
+          , familyTitle
         )
         , React.createElement('h1', { className: "sr-only",}, _nullishCoalesce(sourceLabel, () => ( (searchOpen ? "Tìm kiếm" : "Toàn bộ Gia phả"))))
         , isAdmin && (
@@ -3317,13 +3426,10 @@ function App() {
         )
 
         , React.createElement('div', { className: "mt-2 flex flex-wrap items-center gap-2"    ,}
-          , React.createElement('button', { type: "button", onClick: exitToChoose,
-            className: "inline-flex min-h-[52px] items-center gap-1.5 rounded-lg border-2 border-[var(--danger)] bg-white px-4 text-base font-bold text-[var(--danger)]"           ,}
-            , React.createElement(X, { size: 18,} ), " " , isAdmin ? "Thoát quản phả" : "Thoát người trong họ"
-          )
-          , React.createElement('button', { type: "button", onClick: exportDiagram,
+          , null
+          , React.createElement('button', { type: "button", onClick: exportDiagramPng,
             className: "inline-flex min-h-[52px] items-center gap-1.5 rounded-lg border-2 border-[var(--green)] bg-white px-4 text-base font-bold text-[var(--green-dark)]"           ,}
-            , React.createElement(Download, { size: 18,} ), " Xuất sơ đồ"
+            , React.createElement(Download, { size: 18,} ), " Xuất Sơ đồ gia phả ra file ảnh"
           )
         )
 
@@ -3462,7 +3568,13 @@ function App() {
             labelRefDepth: labelRefDepth, scrollLabel: diagram.scrollLabel,
             showCodes: effectiveContext.kind === "full",
             hideLevelLabels: effectiveContext.kind === "full",
-            centerFirstRoot: diagram.centerFirstRoot,
+            centerFirstRoot: diagram.centerFirstRoot, honorificRootId: diagram.honorificRootId,
+            fiveControls: effectiveContext.kind === "five" && contextSubject ? {
+              shift: fiveShift,
+              onUp: () => setFiveShift((v) => Math.max(-2, v - 1)),
+              onDown: () => setFiveShift((v) => Math.min(2, v + 1)),
+              note: "Khung 5 đời: " + (2 - fiveShift > 0 ? (2 - fiveShift) + " đời trên" : "gốc") + " → " + (2 + fiveShift > 0 ? (2 + fiveShift) + " đời dưới" : "gốc") + " · xưng hô theo " + contextSubject.name,
+            } : null,
             scrollKey: JSON.stringify(effectiveContext),}
           )
         )
@@ -3491,9 +3603,15 @@ function App() {
                 downloadFile("gia-pha.csv", buildCsv(people, labels), "text/csv;charset=utf-8");
                 flash("Đã xuất gia-pha.csv (mở bằng Excel). Môi trường này không có thư viện Excel nên dùng CSV tương đương, mỗi mục là một sheet.");
               },
+              onExportData: () => {
+                downloadFile("dulieu.json",
+                  JSON.stringify({ exportedAt: todayStr(), people: people.map(personValue), events: events.map(eventValue), keywords: keywords.map(keywordValue), labels: { levels: labels.levels, branches: labels.branches, familyName: _nullishCoalesce(labels.familyName, () => ( "")) } }, null, 2),
+                  "application/json");
+                flash("Đã xuất dulieu.json (bản chạy cho link chỉ xem).");
+              },
               onBackup: () => {
                 downloadFile(`gia-pha-sao-luu-${todayStr()}.json`,
-                  JSON.stringify({ exportedAt: todayStr(), people: people.map(personValue), labels: { levels: labels.levels, branches: labels.branches, familyName: _nullishCoalesce(labels.familyName, () => ( "")) } }, null, 2),
+                  JSON.stringify({ exportedAt: todayStr(), people: people.map(personValue), events: events.map(eventValue), keywords: keywords.map(keywordValue), labels: { levels: labels.levels, branches: labels.branches, familyName: _nullishCoalesce(labels.familyName, () => ( "")) } }, null, 2),
                   "application/json");
                 flash(`Đã tải bản sao lưu ngày ${todayStr()}.`);
               },
@@ -3537,7 +3655,7 @@ function App() {
         , detail && (
           React.createElement('div', { ref: detailRef,}
           , React.createElement(DetailPanel, {
-            people: people, labels: labels, person: detail, isAdmin: isAdmin,
+            people: people, labels: labels, person: detail, isAdmin: isAdmin, events: events, keywords: keywords, onSaveEvent: saveEvent, onDeleteEvent: deleteEvent, onSaveKeyword: saveKeyword,
             onClose: () => setDetailId(null),
             selectedIndex: selectedIds.indexOf(detail.id),
             onToggleSelect: () => toggleSelect(detail.id),
@@ -3642,7 +3760,7 @@ function App() {
       /* Vùng thông tin dưới cùng: hiện khi nhấn vào ô người nào ở bất kỳ sơ đồ nào */
       , infoPerson && (
         React.createElement(InfoBar, {
-          people: people, person: infoPerson, collapsed: infoCollapsed,
+          people: people, person: infoPerson, collapsed: infoCollapsed, events: events, keywords: keywords, onSaveEvent: saveEvent, onDeleteEvent: deleteEvent, onSaveKeyword: saveKeyword,
           selectedIndex: selectedIds.indexOf(infoPerson.id),
           onToggleCollapse: () => setInfoCollapsed((c) => !c),
           onClose: () => setInfoId(null),
@@ -3667,6 +3785,217 @@ function App() {
 /* ================= Vùng thông tin dưới cùng màn hình =================
    Nhấn vào ô người nào ở bất kỳ sơ đồ nào thì hiện thông tin của người đó
    ở vùng dính đáy màn hình. Không hiện mã nội bộ, không hiện bố dượng/mẹ kế. */
+
+/* ================= Timeline & từ điển keyword sự kiện =================
+   Sự kiện nhập tay: {id, year, month, day, qualifier, calendar, place,
+   personId (người thực hiện chính), tagIds[], keywordIds[], content, source}
+   Keyword: {id, name, parentId, synonyms[], hidden} — hai cấp: nhóm cha > keyword.
+   Sự kiện tự sinh (sinh/mất) không lưu, sinh từ hồ sơ người. */
+const COL_EVENTS = "gia_pha_su_kien";
+const COL_KEYWORDS = "gia_pha_tu_dien";
+function seedKeywords() {
+  const rows = [
+    ["Đời sống", null, ""], ["sinh", "Đời sống", "ra đời,chào đời"], ["mất", "Đời sống", "qua đời,tạ thế"],
+    ["cưới", "Đời sống", "kết hôn,lấy vợ,lấy chồng,thành hôn"], ["sinh con", "Đời sống", "có con"],
+    ["Học tập", null, ""], ["học tập", "Học tập", "đi học,học"], ["đỗ đạt", "Học tập", "thi đỗ,đậu,tốt nghiệp"],
+    ["Nghề nghiệp", null, ""], ["nghề nghiệp", "Nghề nghiệp", "đi làm,công việc,lập nghiệp"],
+    ["Nơi ở", null, ""], ["chuyển nơi ở", "Nơi ở", "di cư,chuyển nhà,xa quê,về quê"],
+    ["Quân ngũ", null, ""], ["quân ngũ", "Quân ngũ", "đi bộ đội,nhập ngũ"], ["hy sinh", "Quân ngũ", "liệt sĩ"],
+    ["Sức khỏe", null, ""], ["bệnh tật", "Sức khỏe", "ốm,bệnh"],
+    ["Dòng họ", null, ""], ["xây dựng", "Dòng họ", "xây nhà,xây nhà thờ họ"], ["giỗ chạp", "Dòng họ", "giỗ"],
+    ["vinh danh", "Dòng họ", "phong tặng,khen thưởng"], ["Khác", null, ""], ["khác", "Khác", ""],
+  ];
+  const ids = {};
+  return rows.map((r, i) => {
+    const id = "K" + String(i + 1).padStart(3, "0");
+    ids[r[0]] = id;
+    return { id, name: r[0], parentId: r[1] ? ids[r[1]] : null,
+      synonyms: r[2] ? r[2].split(",") : [], hidden: false };
+  });
+}
+const normText = (s) => String(s || "").toLowerCase().normalize("NFD")
+  .replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").trim();
+function eventValue(e) { const { recordId, ...rest } = e; return rest; }
+function keywordValue(k) { const { recordId, ...rest } = k; return rest; }
+function autoEventsFor(people, p) {
+  const out = [];
+  const parents = [p.bloodParentId, p.otherParentId].filter(Boolean);
+  if (p.birth) out.push({ auto: true, id: "auto-birth-" + p.id, year: p.birth, qualifier: "exact",
+    calendar: "duong", place: "", personId: p.id, tagIds: parents, keywordIds: [],
+    content: "Sinh" + (p.adopted ? " (con nuôi)" : ""), source: "Tự sinh từ hồ sơ" });
+  if (p.death) {
+    const tags = kindOf(p) === "spouse" && p.spouseOfId ? [p.spouseOfId]
+      : spousesOf(people, p.id).map((s) => s.id);
+    out.push({ auto: true, id: "auto-death-" + p.id, year: p.death, qualifier: "exact",
+      calendar: "duong", place: "", personId: p.id, tagIds: tags, keywordIds: [],
+      content: "Mất" + (p.gioAm ? " · giỗ " + p.gioAm + " âm lịch" : ""), source: "Tự sinh từ hồ sơ" });
+  }
+  for (const c of people) {
+    if (c.bloodParentId === p.id || c.otherParentId === p.id) {
+      out.push({ auto: true, id: "auto-child-" + c.id, year: c.birth, qualifier: "exact",
+        calendar: "duong", place: "", personId: c.id,
+        tagIds: [c.bloodParentId, c.otherParentId].filter(Boolean), keywordIds: [],
+        content: "Sinh con: " + c.name, source: "Tự sinh từ hồ sơ" });
+    }
+  }
+  return out;
+}
+function TimelinePanel(props) {
+  const { people, person: p, events, keywords, isAdmin } = props;
+  const m = mapOf(people);
+  const [open, setOpen] = useState(false);
+  const [form, setForm] = useState(null);
+  const [kwQ, setKwQ] = useState("");
+  const [newKwParent, setNewKwParent] = useState("");
+  const [tagQ, setTagQ] = useState("");
+  const kwById = new Map(keywords.map((k) => [k.id, k]));
+  const groups = keywords.filter((k) => !k.parentId && !k.hidden);
+  const mine = events.filter((e) => e.personId === p.id || (e.tagIds || []).includes(p.id));
+  const all = [...autoEventsFor(people, p), ...mine]
+    .sort((a, b) => (a.year || 9999) - (b.year || 9999) || (a.month || 0) - (b.month || 0) || (a.day || 0) - (b.day || 0));
+  const places = [...new Set(events.map((e) => e.place).filter(Boolean))];
+  const inp = { width: "100%", minHeight: 44, border: "1px solid var(--line)", borderRadius: 8, padding: "8px 10px", fontSize: 15, background: "#fff" };
+  const lbl = { display: "block", fontWeight: 700, fontSize: 14, margin: "10px 0 4px" };
+  const chip = (on) => ({ border: "1px solid var(--green)", borderRadius: 999, padding: "5px 11px", fontSize: 14,
+    background: on ? "var(--green)" : "#fff", color: on ? "#fff" : "var(--green-dark)", cursor: "pointer", minHeight: 36 });
+  const timeLabel = (e) => {
+    const q = e.qualifier === "khoang" ? "khoảng " : e.qualifier === "truoc" ? "trước " : e.qualifier === "sau" ? "sau " : "";
+    const d = e.day && e.month ? e.day + "/" + e.month + "/" : e.month ? e.month + "/" : "";
+    return q + d + (e.year || "?") + (e.calendar === "am" ? " âm lịch" : "");
+  };
+  const startForm = (e) => setForm(e ? { ...e, tagIds: [...(e.tagIds || [])], keywordIds: [...(e.keywordIds || [])] }
+    : { id: "", year: "", month: "", day: "", qualifier: "exact", calendar: "duong", place: "",
+        personId: p.id, tagIds: [], keywordIds: [], content: "", source: "" });
+  const warnings = [];
+  if (form && form.year) {
+    const main = m.get(form.personId);
+    if (main && main.birth && +form.year < main.birth) warnings.push("Năm sự kiện trước năm sinh của người thực hiện (" + main.birth + ").");
+    if (main && main.death && +form.year > main.death) warnings.push("Năm sự kiện sau năm mất của người thực hiện (" + main.death + ").");
+  }
+  const suggested = form && form.content ? keywords.filter((k) => k.parentId && !k.hidden
+    && !form.keywordIds.includes(k.id)
+    && [k.name, ...(k.synonyms || [])].some((w) => w && normText(form.content).includes(normText(w)))) : [];
+  const save = async () => {
+    if (!form.year || !form.content.trim()) { alert("Cần nhập năm và nội dung sự kiện."); return; }
+    await props.onSaveEvent({ ...form, year: +form.year,
+      month: form.month ? +form.month : undefined, day: form.day ? +form.day : undefined,
+      place: form.place.trim(), content: form.content.trim(), source: (form.source || "").trim() });
+    setForm(null);
+  };
+  const addKeyword = async () => {
+    const name = kwQ.trim(); if (!name) return;
+    const dup = keywords.find((k) => normText(k.name) === normText(name)
+      || (k.synonyms || []).some((s) => normText(s) === normText(name)));
+    if (dup) { alert("Đã có keyword tương tự: " + dup.name); return; }
+    const max = keywords.reduce((a, k) => Math.max(a, parseInt(String(k.id).slice(1)) || 0), 0);
+    const kw = { id: "K" + String(max + 1).padStart(3, "0"), name,
+      parentId: newKwParent || (groups[groups.length - 1] || {}).id || null, synonyms: [], hidden: false };
+    await props.onSaveKeyword(kw);
+    setForm({ ...form, keywordIds: [...form.keywordIds, kw.id] });
+    setKwQ("");
+  };
+  return React.createElement("div", { style: { marginTop: 12, borderTop: "1px solid var(--line)", paddingTop: 10 } },
+    React.createElement("button", { type: "button", onClick: () => setOpen(!open),
+      style: { fontWeight: 800, fontSize: 16, color: "var(--green-dark)", minHeight: 44 } },
+      (open ? "▾ " : "▸ ") + "Timeline (" + all.length + " sự kiện)"),
+    open && React.createElement("div", null,
+      all.length === 0 && React.createElement("p", { style: { fontSize: 15 } }, "Chưa có sự kiện nào."),
+      all.map((e) => {
+        const main = m.get(e.personId);
+        const isMain = e.personId === p.id;
+        return React.createElement("div", { key: e.id,
+          style: { display: "flex", gap: 10, padding: "8px 0", borderBottom: "1px dashed var(--line)", opacity: isMain ? 1 : 0.75 } },
+          React.createElement("div", { style: { flex: "0 0 92px", fontWeight: 800, color: "var(--green-dark)", fontSize: 14 } }, timeLabel(e)),
+          React.createElement("div", { style: { flex: 1, fontSize: 15, lineHeight: 1.45 } },
+            React.createElement("div", null, e.content,
+              !isMain && main ? React.createElement("span", null, " — của ",
+                React.createElement("button", { type: "button", onClick: () => props.onSelectPerson(main.id),
+                  style: { fontWeight: 700, textDecoration: "underline dotted" } }, main.name), " (liên quan)") : null),
+            e.place ? React.createElement("div", { style: { color: "var(--muted)", fontSize: 14 } }, "📍 " + e.place) : null,
+            (e.tagIds || []).filter((id) => id !== p.id && m.get(id)).length > 0
+              ? React.createElement("div", { style: { fontSize: 14 } }, "Liên quan: ",
+                  (e.tagIds || []).filter((id) => id !== p.id && m.get(id)).map((id) =>
+                    React.createElement("button", { key: id, type: "button", onClick: () => props.onSelectPerson(id),
+                      style: { marginRight: 8, fontWeight: 600, textDecoration: "underline dotted" } }, m.get(id).name)))
+              : null,
+            (e.keywordIds || []).length > 0 ? React.createElement("div", { style: { marginTop: 3 } },
+              e.keywordIds.map((id) => kwById.get(id) ? React.createElement("span", { key: id,
+                style: { display: "inline-block", border: "1px solid var(--green)", borderRadius: 999, padding: "1px 9px", fontSize: 13, marginRight: 6, color: "var(--green-dark)" } },
+                (kwById.get(id).parentId && kwById.get(kwById.get(id).parentId)
+                  ? kwById.get(kwById.get(id).parentId).name + " › " : "") + kwById.get(id).name) : null)) : null,
+            e.source && !e.auto ? React.createElement("div", { style: { color: "var(--muted)", fontSize: 13 } }, "Nguồn: " + e.source) : null,
+            isAdmin && !e.auto ? React.createElement("div", { style: { marginTop: 4 } },
+              React.createElement("button", { type: "button", onClick: () => startForm(e), style: { marginRight: 14, fontWeight: 700, minHeight: 36 } }, "Sửa"),
+              React.createElement("button", { type: "button", style: { fontWeight: 700, color: "var(--danger)", minHeight: 36 },
+                onClick: () => { if (confirm("Xóa sự kiện này?")) props.onDeleteEvent(e); } }, "Xóa")) : null));
+      }),
+      isAdmin && !form && React.createElement("button", { type: "button", onClick: () => startForm(null),
+        style: { marginTop: 10, minHeight: 48, padding: "0 16px", borderRadius: 8, background: "var(--green)", color: "#fff", fontWeight: 800, fontSize: 15 } },
+        "+ Thêm sự kiện"),
+      isAdmin && form && React.createElement("div", { style: { marginTop: 10, border: "2px solid var(--green)", borderRadius: 12, padding: 12, background: "#fff" } },
+        React.createElement("div", { style: { fontWeight: 800, fontSize: 16 } }, form.id ? "Sửa sự kiện" : "Thêm sự kiện"),
+        React.createElement("label", { style: lbl }, "1. Thời gian"),
+        React.createElement("div", { style: { display: "flex", gap: 6 } },
+          React.createElement("input", { style: inp, inputMode: "numeric", placeholder: "Năm *", value: form.year,
+            onChange: (ev) => setForm({ ...form, year: ev.target.value.replace(/[^0-9]/g, "") }) }),
+          React.createElement("input", { style: inp, inputMode: "numeric", placeholder: "Tháng", value: form.month || "",
+            onChange: (ev) => setForm({ ...form, month: ev.target.value.replace(/[^0-9]/g, "") }) }),
+          React.createElement("input", { style: inp, inputMode: "numeric", placeholder: "Ngày", value: form.day || "",
+            onChange: (ev) => setForm({ ...form, day: ev.target.value.replace(/[^0-9]/g, "") }) })),
+        React.createElement("div", { style: { display: "flex", gap: 6, marginTop: 6 } },
+          React.createElement("select", { style: inp, value: form.qualifier, onChange: (ev) => setForm({ ...form, qualifier: ev.target.value }) },
+            React.createElement("option", { value: "exact" }, "Đúng năm"), React.createElement("option", { value: "khoang" }, "Khoảng"),
+            React.createElement("option", { value: "truoc" }, "Trước"), React.createElement("option", { value: "sau" }, "Sau")),
+          React.createElement("select", { style: inp, value: form.calendar, onChange: (ev) => setForm({ ...form, calendar: ev.target.value }) },
+            React.createElement("option", { value: "duong" }, "Dương lịch"), React.createElement("option", { value: "am" }, "Âm lịch"))),
+        React.createElement("label", { style: lbl }, "2. Địa điểm"),
+        React.createElement("input", { style: inp, list: "gp-places", placeholder: "Làng, xã, tỉnh…", value: form.place,
+          onChange: (ev) => setForm({ ...form, place: ev.target.value }) }),
+        React.createElement("datalist", { id: "gp-places" }, places.map((x) => React.createElement("option", { key: x, value: x }))),
+        React.createElement("label", { style: lbl }, "3. Con người — người thực hiện chính"),
+        React.createElement("select", { style: inp, value: form.personId, onChange: (ev) => setForm({ ...form, personId: ev.target.value }) },
+          people.map((x) => React.createElement("option", { key: x.id, value: x.id }, x.name + (x.birth ? " (" + x.birth + ")" : "")))),
+        React.createElement("label", { style: lbl }, "Tag người liên quan"),
+        React.createElement("input", { style: inp, placeholder: "Tìm người để tag…", value: tagQ, onChange: (ev) => setTagQ(ev.target.value) }),
+        React.createElement("div", { style: { maxHeight: 150, overflowY: "auto", marginTop: 4 } },
+          people.filter((x) => x.id !== form.personId && (!tagQ || normText(x.name).includes(normText(tagQ))))
+            .slice(0, 30).map((x) => React.createElement("label", { key: x.id,
+              style: { display: "flex", gap: 8, alignItems: "center", minHeight: 38, fontSize: 15 } },
+              React.createElement("input", { type: "checkbox", checked: form.tagIds.includes(x.id),
+                onChange: (ev) => setForm({ ...form, tagIds: ev.target.checked
+                  ? [...form.tagIds, x.id] : form.tagIds.filter((id) => id !== x.id) }) }),
+              x.name + (x.birth ? " (" + x.birth + ")" : "")))),
+        React.createElement("label", { style: lbl }, "4. Nội dung"),
+        React.createElement("textarea", { style: { ...inp, minHeight: 70 }, placeholder: "Kể sự kiện trong một hai câu *", value: form.content,
+          onChange: (ev) => setForm({ ...form, content: ev.target.value }) }),
+        suggested.length > 0 && React.createElement("div", { style: { marginTop: 6, fontSize: 14 } }, "Gợi ý keyword: ",
+          suggested.map((k) => React.createElement("button", { key: k.id, type: "button", style: { ...chip(false), marginRight: 6 },
+            onClick: () => setForm({ ...form, keywordIds: [...form.keywordIds, k.id] }) }, "+ " + k.name))),
+        React.createElement("label", { style: lbl }, "Keyword (theo nhóm)"),
+        groups.map((g) => React.createElement("div", { key: g.id, style: { marginBottom: 6 } },
+          React.createElement("div", { style: { fontWeight: 700, fontSize: 14, color: "var(--muted)" } }, g.name),
+          React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: 6, marginTop: 3 } },
+            keywords.filter((k) => k.parentId === g.id && !k.hidden).map((k) =>
+              React.createElement("button", { key: k.id, type: "button", style: chip(form.keywordIds.includes(k.id)),
+                onClick: () => setForm({ ...form, keywordIds: form.keywordIds.includes(k.id)
+                  ? form.keywordIds.filter((id) => id !== k.id) : [...form.keywordIds, k.id] }) }, k.name))))),
+        React.createElement("div", { style: { display: "flex", gap: 6, marginTop: 6 } },
+          React.createElement("input", { style: inp, placeholder: "Keyword mới…", value: kwQ, onChange: (ev) => setKwQ(ev.target.value) }),
+          React.createElement("select", { style: inp, value: newKwParent, onChange: (ev) => setNewKwParent(ev.target.value) },
+            React.createElement("option", { value: "" }, "Nhóm cha…"),
+            groups.map((g) => React.createElement("option", { key: g.id, value: g.id }, g.name))),
+          React.createElement("button", { type: "button", onClick: addKeyword,
+            style: { flex: "0 0 auto", minHeight: 44, padding: "0 14px", borderRadius: 8, border: "2px solid var(--green)", fontWeight: 800, background: "#fff" } },
+            "Thêm vào từ điển")),
+        React.createElement("label", { style: lbl }, "Nguồn (ai kể, giấy tờ nào)"),
+        React.createElement("input", { style: inp, value: form.source || "", onChange: (ev) => setForm({ ...form, source: ev.target.value }) }),
+        warnings.map((w, i) => React.createElement("p", { key: i, style: { color: "var(--danger)", fontWeight: 700, fontSize: 14, marginTop: 8 } }, "⚠ " + w)),
+        React.createElement("div", { style: { display: "flex", gap: 8, marginTop: 12 } },
+          React.createElement("button", { type: "button", onClick: save,
+            style: { flex: 1, minHeight: 50, borderRadius: 8, background: "var(--green)", color: "#fff", fontWeight: 800, fontSize: 16 } }, "Lưu sự kiện"),
+          React.createElement("button", { type: "button", onClick: () => setForm(null),
+            style: { flex: 1, minHeight: 50, borderRadius: 8, border: "1px solid var(--line)", fontWeight: 700, fontSize: 16, background: "#fff" } }, "Hủy")))));
+}
 
 function InfoBar(props
 
@@ -3704,7 +4033,7 @@ function InfoBar(props
             className: "shrink-0 rounded-lg border border-[var(--line)] p-2"    ,}
             , props.collapsed ? React.createElement(ChevronUp, { size: 20,} ) : React.createElement(ChevronDown, { size: 20,} )
           )
-          , React.createElement('div', { 'aria-label': "Vị trí ảnh"  , className: "flex h-36 w-[108px] shrink-0 items-center justify-center rounded-xl border-2 border-dashed border-[var(--green)] bg-[var(--note-bg)] text-[18px] font-bold text-[var(--muted)] sm:h-44 sm:w-[132px] sm:text-[20px]"             ,}, "Ảnh")
+          , React.createElement('div', { 'aria-label': "Vị trí ảnh", style: { width: "119px", height: "158px", minWidth: "119px", minHeight: "158px", flex: "0 0 119px", display: "flex", alignItems: "center", justifyContent: "center", border: "2px dashed var(--green)", borderRadius: "12px", background: "var(--note-bg)", color: "var(--muted)", fontSize: "20px", fontWeight: 700, boxSizing: "border-box" } }, "Ảnh")
           , React.createElement('p', { className: "min-w-0 flex-1 text-lg font-extrabold leading-snug text-[var(--green-dark)] [overflow-wrap:anywhere]"      ,}
             , p.name
             , props.selectedIndex >= 0 && (
@@ -3713,9 +4042,9 @@ function InfoBar(props
               )
             )
           )
-          , React.createElement('span', { className: "hidden shrink-0 text-sm text-[var(--muted)] sm:block"    ,}, years(p))
-          , React.createElement('button', { type: "button", onClick: props.onClose, 'aria-label': "Đóng vùng thông tin"   ,
-            className: "shrink-0 rounded-full border border-[var(--line)] px-2.5 py-1 text-lg font-extrabold leading-none"        , title: "Đóng",}, "✕")
+          , React.createElement('span', { className: "hidden shrink-0 text-sm text-[var(--muted)] sm:block", style: { marginRight: "44px" } }, years(p))
+          , React.createElement('button', { type: "button", onClick: props.onClose, 'aria-label': "Đóng vùng thông tin",
+            style: { position: "absolute", top: "8px", right: "8px", zIndex: 50, width: "36px", height: "36px", borderRadius: "999px", border: "1px solid var(--line)", background: "#fff", fontSize: "18px", fontWeight: 800, lineHeight: 1, cursor: "pointer" }, title: "Đóng",}, "✕")
         )
         , !props.collapsed && (
           React.createElement('div', { className: "max-h-[44vh] overflow-y-auto pb-3"  ,}
@@ -3821,6 +4150,7 @@ function InfoBar(props
                 , React.createElement('strong', null, "Ghi chú:" ), " " , p.note
               )
             )
+            , React.createElement(TimelinePanel, { people: people, person: p, events: props.events || [], keywords: props.keywords || [], isAdmin: props.isAdmin, onSelectPerson: props.onShow, onSaveEvent: props.onSaveEvent, onDeleteEvent: props.onDeleteEvent, onSaveKeyword: props.onSaveKeyword })
           )
         )
       )
@@ -3886,6 +4216,7 @@ function DetailPanel(props
           , React.createElement('span', null, React.createElement('strong', null, "Ghi chú:" ), " " , p.note)
         )
       )
+      , React.createElement(TimelinePanel, { people: people, person: p, events: props.events || [], keywords: props.keywords || [], isAdmin: props.isAdmin, onSelectPerson: props.onSelectPerson, onSaveEvent: props.onSaveEvent, onDeleteEvent: props.onDeleteEvent, onSaveKeyword: props.onSaveKeyword })
       , spouses.length > 0 && (
         React.createElement('div', { className: "mt-2 text-[15px]" ,}, React.createElement('span', { className: "font-semibold",}, "Vợ/chồng:")
           , spouses.map((s) => linkBtn(s, spouseRole(people, s)))
@@ -4157,8 +4488,52 @@ function TreeDiagram(props
   const { people, labels } = props;
   const handleBoxClick = props.onBoxClick;
   const [zoom, setZoom] = useState(0.85);
+  const [panelOpen, setPanelOpen] = useState(false);
   const scrollRef = useRef(null);
   const coordsRef = useRef(new Map());
+  /* Chụm hai ngón tay để phóng to/thu nhỏ sơ đồ trên điện thoại:
+     một ngón vẫn kéo cuộn như thường, hai ngón đổi mức zoom của sơ đồ
+     và giữ điểm giữa hai ngón đứng yên. */
+  const zoomRef = useRef(zoom);
+  zoomRef.current = zoom;
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    let startDist = 0, startZoom = 1, midX = 0, midY = 0, contentX = 0, contentY = 0;
+    const dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    const onStart = (e) => {
+      if (e.touches.length !== 2) return;
+      const r = el.getBoundingClientRect();
+      startDist = dist(e.touches);
+      startZoom = zoomRef.current;
+      midX = (e.touches[0].clientX + e.touches[1].clientX) / 2 - r.left;
+      midY = (e.touches[0].clientY + e.touches[1].clientY) / 2 - r.top;
+      contentX = (el.scrollLeft + midX) / startZoom;
+      contentY = (el.scrollTop + midY) / startZoom;
+    };
+    const onMove = (e) => {
+      if (e.touches.length !== 2 || !startDist) return;
+      e.preventDefault();
+      const z = Math.max(0.3, Math.min(2.5, startZoom * dist(e.touches) / startDist));
+      setZoom(+z.toFixed(3));
+      requestAnimationFrame(() => {
+        el.scrollLeft = contentX * z - midX;
+        el.scrollTop = contentY * z - midY;
+      });
+    };
+    const onEnd = () => { startDist = 0; };
+    el.addEventListener("touchstart", onStart, { passive: true });
+    el.addEventListener("touchmove", onMove, { passive: false });
+    el.addEventListener("touchend", onEnd);
+    el.addEventListener("touchcancel", onEnd);
+    return () => {
+      el.removeEventListener("touchstart", onStart);
+      el.removeEventListener("touchmove", onMove);
+      el.removeEventListener("touchend", onEnd);
+      el.removeEventListener("touchcancel", onEnd);
+    };
+  }, []);
+
   const roots = props.roots;
   const rootsKey = roots.map((r) => r.id).join(",");
   const topDepth = roots.length ? Math.min(...roots.map((r) => bloodDepth(people, r))) : 1;
@@ -4211,10 +4586,22 @@ function TreeDiagram(props
     });
   };
   const scrollToStart = (behavior = "smooth") => {
-    _optionalChain([scrollRef, 'access', _142 => _142.current, 'optionalAccess', _143 => _143.scrollTo, 'call', _144 => _144({ left: 0, top: 0, behavior })]);
+    const el = scrollRef.current;
+    if (!el) return;
+    el.scrollTo({ left: Math.max(0, (canvasW * zoom - el.clientWidth) / 2), top: 0, behavior });
   };
   const goScrollHome = (behavior = "smooth") =>
     props.centerFirstRoot ? scrollToFirstRoot(behavior) : scrollToStart(behavior);
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (el) {
+      const c = props.centerFirstRoot && roots[0] ? coordsRef.current.get(roots[0].id) : undefined;
+      const left = c ? Math.max(0, c.x * zoom - el.clientWidth / 2)
+        : Math.max(0, (canvasW * zoom - el.clientWidth) / 2);
+      el.scrollTo({ left, top: el.scrollTop, behavior: "auto" });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [zoom]);
   useEffect(() => {
     const t = window.setTimeout(() => goScrollHome("auto"), 60);
     return () => window.clearTimeout(t);
@@ -4242,6 +4629,11 @@ function TreeDiagram(props
 
         )
       )
+      , props.honorificRootId && (() => {
+          const hr = mapOf(people).get(props.honorificRootId);
+          const title = hr ? withSide(honorificFor(people, hr, p), sideOf(people, hr, p)) : "";
+          return title ? React.createElement('span', { style: { display: "block", textAlign: "center", fontSize: "13px", fontWeight: 800, color: "var(--green-dark)", lineHeight: 1.25 } }, title) : null;
+        })()
       , React.createElement('span', { className: "mt-0.5 block text-center text-[12.5px] text-[var(--muted)]"    ,}
         , p.death ? `† ${years(p)}` : years(p)
       )
@@ -4283,7 +4675,7 @@ function TreeDiagram(props
       React.createElement('button', { key: p.id, type: "button", onClick: () => handleBoxClick(p.id),
         'aria-pressed': selIdx >= 0,
         'aria-label': selIdx >= 0 ? `${p.name}, đã chọn số ${selIdx + 1}, bấm để bỏ chọn` : `Chọn ${p.name} để tra cứu`,
-        className: `absolute flex flex-col justify-center overflow-hidden rounded-xl border-2 px-2.5 py-2 text-left shadow-sm ${
+        className: `absolute flex flex-col justify-start overflow-hidden rounded-xl border-2 px-2.5 py-2 text-left shadow-sm ${
           selClass(p.id, p.gioAm
             ? "border-[var(--line)] bg-[var(--deceased-bg)] hover:border-[var(--green)]"
             : "border-[var(--line)] bg-white hover:border-[var(--green)]")
@@ -4309,7 +4701,7 @@ function TreeDiagram(props
         React.createElement('button', { key: s.id, type: "button", onClick: () => handleBoxClick(s.id),
           'aria-pressed': sSel >= 0,
           'aria-label': sSel >= 0 ? `${s.name}, đã chọn số ${sSel + 1}, bấm để bỏ chọn` : `Chọn ${s.name} để tra cứu`,
-          className: `absolute flex flex-col justify-center overflow-hidden rounded-xl border-2 px-2.5 py-2 text-left shadow-sm ${
+          className: `absolute flex flex-col justify-start overflow-hidden rounded-xl border-2 px-2.5 py-2 text-left shadow-sm ${
             selClass(s.id, s.gioAm
               ? "border-[var(--line)] bg-[var(--deceased-bg)] hover:border-[var(--green)]"
               : "border-[var(--line)] bg-[#fbfaf4] hover:border-[var(--green)]")
@@ -4426,40 +4818,57 @@ function TreeDiagram(props
     }
     for (const s of _nullishCoalesce(node.siblingNodes, () => ( []))) renderNode(s.node, originX + s.offset, yOffset);
   };
-  for (const seg of segments) renderNode(seg.layout, 24, seg.yOffset);
+  for (const seg of segments) renderNode(seg.layout, 24 + Math.max(0, (canvasW - 48 - seg.layout.width) / 2), seg.yOffset);
 
   return (
     React.createElement('section', { className: "rounded-2xl border border-[var(--line)] bg-white p-4"    ,}
-      , React.createElement('div', { className: "flex flex-wrap items-center gap-2"   ,}
-        , React.createElement('button', { type: "button", onClick: () => setZoom((z) => Math.min(1.5, +(z + 0.15).toFixed(2))),
-          className: "inline-flex min-h-[48px] items-center gap-1.5 rounded-lg border border-[var(--line)] bg-white px-3.5 text-base font-semibold"          ,}
-          , React.createElement(ZoomIn, { size: 18,} ), " Phóng to"
-        )
-        , React.createElement('button', { type: "button", onClick: () => setZoom((z) => Math.max(0.4, +(z - 0.15).toFixed(2))),
-          className: "inline-flex min-h-[48px] items-center gap-1.5 rounded-lg border border-[var(--line)] bg-white px-3.5 text-base font-semibold"          ,}
-          , React.createElement(ZoomOut, { size: 18,} ), " Thu nhỏ"
-        )
-        , React.createElement('span', { className: "text-[15px] font-medium text-[var(--muted)]"  ,}, Math.round(zoom * 100), "%")
-        , React.createElement('button', { type: "button", onClick: () => goScrollHome(),
-          className: "inline-flex min-h-[48px] items-center gap-1.5 rounded-lg bg-[var(--green)] px-3.5 text-base font-bold text-white"         ,}
-          , React.createElement(Crosshair, { size: 18,} ), " " , props.scrollLabel
+      , React.createElement('div', { style: { position: "sticky", top: "72px", zIndex: 30, height: "0", width: "100%" } }
+        , React.createElement('button', { type: "button", 'aria-expanded': panelOpen, 'aria-label': "Điều khiển sơ đồ", title: "Điều khiển sơ đồ",
+            onClick: () => setPanelOpen((v) => !v),
+            style: { position: "absolute", top: "18px", left: "6px", width: "48px", height: "48px", display: "inline-flex", alignItems: "center", justifyContent: "center", borderRadius: "10px", border: "2px solid var(--green)", background: panelOpen ? "var(--green)" : "rgba(255,255,255,0.92)", color: panelOpen ? "#fff" : "var(--green-dark)", fontSize: "22px", fontWeight: 800, cursor: "pointer", boxShadow: "0 2px 8px rgba(11,61,36,0.18)" } },
+            panelOpen ? "✕" : "☰")
+        , panelOpen && React.createElement('div', { style: { position: "absolute", top: "72px", left: "0", right: "0", display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px", padding: "10px", borderRadius: "10px", border: "1px solid var(--line)", background: "#fcfcf7", boxShadow: "0 6px 20px rgba(11,61,36,0.20)" } }
+          , React.createElement('button', { type: "button",
+              disabled: !!(props.fiveControls && props.fiveControls.shift <= -2),
+              onClick: () => props.fiveControls ? props.fiveControls.onUp()
+                : scrollRef.current && scrollRef.current.scrollBy({ top: -ROW_H * zoom, behavior: "smooth" }),
+              style: { minHeight: "48px", padding: "8px 14px", borderRadius: "8px", border: "2px solid var(--green)", background: props.fiveControls && props.fiveControls.shift <= -2 ? "#eee" : "#fff", color: props.fiveControls && props.fiveControls.shift <= -2 ? "#999" : "var(--green-dark)", fontWeight: 700, fontSize: "15px", cursor: props.fiveControls && props.fiveControls.shift <= -2 ? "default" : "pointer" } }, "▲ Lên 1 đời")
+          , React.createElement('button', { type: "button",
+              disabled: !!(props.fiveControls && props.fiveControls.shift >= 2),
+              onClick: () => props.fiveControls ? props.fiveControls.onDown()
+                : scrollRef.current && scrollRef.current.scrollBy({ top: ROW_H * zoom, behavior: "smooth" }),
+              style: { minHeight: "48px", padding: "8px 14px", borderRadius: "8px", border: "2px solid var(--green)", background: props.fiveControls && props.fiveControls.shift >= 2 ? "#eee" : "#fff", color: props.fiveControls && props.fiveControls.shift >= 2 ? "#999" : "var(--green-dark)", fontWeight: 700, fontSize: "15px", cursor: props.fiveControls && props.fiveControls.shift >= 2 ? "default" : "pointer" } }, "▼ Xuống 1 đời")
+          , React.createElement('button', { type: "button", onClick: () => setZoom((z) => Math.min(1.5, +(z + 0.15).toFixed(2))), style: { minHeight: "48px", padding: "8px 14px", borderRadius: "8px", border: "2px solid var(--green)", background: "#fff", color: "var(--green-dark)", fontWeight: 700, fontSize: "15px", cursor: "pointer" } },
+              React.createElement(ZoomIn, { size: 18,} ), " Phóng to")
+          , React.createElement('button', { type: "button", onClick: () => setZoom((z) => Math.max(0.4, +(z - 0.15).toFixed(2))), style: { minHeight: "48px", padding: "8px 14px", borderRadius: "8px", border: "2px solid var(--green)", background: "#fff", color: "var(--green-dark)", fontWeight: 700, fontSize: "15px", cursor: "pointer" } },
+              React.createElement(ZoomOut, { size: 18,} ), " Thu nhỏ")
+          , React.createElement('span', { style: { fontSize: "15px", fontWeight: 600, color: "var(--muted)" } }, Math.round(zoom * 100) + "%")
+          , React.createElement('button', { type: "button", onClick: () => goScrollHome(),
+              style: { minHeight: "48px", padding: "8px 14px", borderRadius: "8px", border: "2px solid var(--green)", background: "var(--green)", color: "#fff", fontWeight: 800, fontSize: "15px", cursor: "pointer" } },
+              React.createElement(Crosshair, { size: 18,} ), " " + props.scrollLabel)
+          , props.fiveControls && React.createElement('span', { style: { flexBasis: "100%", fontSize: "14.5px", color: "var(--muted)", fontWeight: 600 } }, props.fiveControls.note)
+          , React.createElement('span', { style: { flexBasis: "100%", fontSize: "13.5px", color: "var(--muted)", fontStyle: "italic" } }, "Tip: Nhấn ra ngoài để đóng panel")
         )
       )
 
-      , React.createElement('div', { ref: scrollRef, className: "mt-3 max-h-[72vh] overflow-auto rounded-xl border border-[var(--line)] bg-[#fcfcf7]"      ,}
-        , React.createElement('div', { className: "relative", style: { width: canvasW * zoom, height: canvasH * zoom },}
+      , React.createElement('div', { ref: scrollRef, onClick: () => { if (panelOpen) setPanelOpen(false); },
+          className: "mt-3 max-h-[72vh] overflow-auto rounded-xl border border-[var(--line)] bg-[#fcfcf7]"      ,}
+        , React.createElement('div', { className: "relative", style: { width: canvasW * zoom, height: canvasH * zoom, margin: "0 auto" },}
           /* Nhãn lớp ở đầu mỗi hàng: hiện ở mọi sơ đồ, từ B+2 trên cùng xuống B-2 */
           , !props.hideLevelLabels && segments.flatMap((seg, si) =>
             Array.from({ length: seg.rows }, (_, i) => {
               const rel = props.labelRefDepth - (topDepth + i);
               const label = labels.levels[2 - rel];
+              const rowName = props.honorificRootId
+                ? ({ 4: "Hàng kỵ", 3: "Hàng cụ", 2: "Hàng ông bà", 1: "Hàng cha mẹ", 0: "Hàng anh chị em", "-1": "Hàng con", "-2": "Hàng cháu", "-3": "Hàng chắt", "-4": "Hàng chút" })[rel]
+                : null;
               return (
                 React.createElement('div', { key: `${si}-${i}`, className: "pointer-events-none absolute left-0 z-20 w-full"    ,
                   style: { top: (seg.yOffset + 40 + i * ROW_H) * zoom, transform: "translateY(-100%)" },}
                   , React.createElement('span', { className: "sticky left-2 inline-block rounded-md bg-[var(--green-dark)] px-2 py-1 text-[13px] font-bold text-white shadow"          ,}
-                    , label
+                    , rowName || (label
                       ? `${rel > 0 ? `B+${rel}` : rel < 0 ? `B${rel}` : "B0"} · ${label}`
-                      : `Đời ${topDepth + i}`
+                      : `Đời ${topDepth + i}`)
                   )
                 )
               );
@@ -4620,13 +5029,154 @@ function OptionRegion(props
    lên 2 bậc B+1, B+2 và xuống 2 bậc B-1, B-2. Hiển thị ô phân lớp
    như dạng Tổng thể, gồm vợ/chồng và cụm con theo cặp. */
 
-function computeFiveGen(people, a, b) {
+function sideOf(people, root, p) {
+  const m = mapOf(people);
+  if (kindOf(p) === "spouse") { const partner = m.get(p.spouseOfId); return partner ? sideOf(people, root, partner) : ""; }
+  if (kindOf(p) !== "blood" || p.id === root.id) return "";
+  const ancR = ancestorsOf(people, root), ancP = ancestorsOf(people, p);
+  const d = bloodDepth(people, p) - bloodDepth(people, root);
+  const byGender = (x) => !x ? "" : x.gender === "nam" ? "nội" : x.gender === "nu" ? "ngoại" : "";
+  if (ancP.some((x) => x.id === root.id)) return d >= 2 ? byGender(ancP[d - 1]) : "";
+  if (ancR.some((x) => x.id === p.id)) return d <= -2 ? byGender(ancR[1]) : "";
+  for (let i = 0; i < ancR.length; i++) {
+    const j = ancP.findIndex((x) => x.id === ancR[i].id);
+    if (j < 0) continue;
+    if (i === 0) return "";
+    if (i === 1) return d >= 1 ? byGender(ancP[j - 1]) : "";
+    return byGender(ancR[1]);
+  }
+  return "";
+}
+function withSide(title, side) {
+  if (!side || !title) return title;
+  const need = ["Ông","Bà","Ông/Bà","Cụ ông","Cụ bà","Cụ","Kỵ ông","Kỵ bà","Kỵ","Cháu","Chắt","Chút","Bác","Anh họ","Chị họ","Anh/Chị họ","Em họ","Cháu họ","Chắt họ","Chút họ"];
+  return need.includes(title) ? title + " " + side : title;
+}
+/* Xưng hô theo gốc tham chiếu; tên gọi khớp tên hàng:
+   hàng con (con của anh chị em) gọi Cháu, hàng cháu gọi Cháu,
+   hàng chắt gọi Chắt, hàng chút gọi Chút. */
+function honorificFor(people, root, p) {
+  if (!root || !p) return "";
+  const m = mapOf(people);
+  const male = p.gender === "nam", female = p.gender === "nu";
+  if (kindOf(p) === "spouse") {
+    const partner = m.get(p.spouseOfId);
+    if (!partner) return "";
+    if (partner.id === root.id) return male ? "Chồng" : "Vợ";
+    // Vợ/chồng của tổ tiên trực hệ: phân biệt đẻ với cả/thứ, chồng khác của mẹ là Dượng
+    {
+      const ancR0 = ancestorsOf(people, root);
+      const ai = ancR0.findIndex((x) => x.id === partner.id);
+      if (ai >= 1) {
+        const childOnPath = ancR0[ai - 1];
+        const isBio = childOnPath.otherParentId === p.id;
+        const side0 = ai >= 2 ? sideOf(people, root, partner) : "";
+        const rankWord = p.spouseRank === "ca" ? "cả" : "thứ";
+        if (!male) { // vợ của cha / ông / cụ / kỵ
+          if (ai === 1) return isBio ? "Mẹ đẻ" : "Mẹ " + rankWord;
+          const base0 = ai === 2 ? "Bà" : ai === 3 ? "Cụ bà" : "Kỵ bà";
+          if (isBio) return side0 ? base0 + " " + side0 : base0;
+          return base0 + (side0 ? " " + side0 : "") + " " + rankWord;
+        }
+        // chồng của mẹ / bà / cụ bà / kỵ bà
+        if (ai === 1) return isBio ? "Cha đẻ" : (p.spouseRank === "ca" ? "Dượng cả" : "Dượng");
+        const base1 = ai === 2 ? "Ông" : ai === 3 ? "Cụ ông" : "Kỵ ông";
+        if (isBio) return side0 ? base1 + " " + side0 : base1;
+        return base1 + (side0 ? " " + side0 : "") + " " + rankWord;
+      }
+    }
+    const baseFull = honorificFor(people, root, partner);
+    const sideM = baseFull.match(/ (nội|ngoại)$/);
+    const side = sideM ? sideM[1] : "";
+    const base = side ? baseFull.slice(0, -side.length - 1) : baseFull;
+    const map = { "Bác": "Bác gái", "Chú": "Thím", "Cô": "Dượng", "Cậu": "Mợ", "Dì": "Dượng",
+      "Anh": "Chị dâu", "Chị": "Anh rể", "Em": male ? "Em rể" : "Em dâu",
+      "Anh họ": "Chị dâu họ", "Chị họ": "Anh rể họ", "Em họ": male ? "Em rể họ" : "Em dâu họ",
+      "Con": male ? "Con rể" : "Con dâu", "Cháu": male ? "Cháu rể" : "Cháu dâu",
+      "Chắt": male ? "Chắt rể" : "Chắt dâu", "Chút": male ? "Chút rể" : "Chút dâu",
+      "Cha": "Mẹ", "Mẹ": "Cha", "Ông": "Bà", "Bà": "Ông" };
+    if (map[base]) return side && ["Bác gái","Cháu dâu","Cháu rể","Chắt dâu","Chắt rể","Chút dâu","Chút rể"].includes(map[base]) ? map[base] + " " + side : withSide(map[base], side);
+    if (/^Ông /.test(base)) return "Bà " + base.slice(4) + (side ? " " + side : "");
+    if (/^Bà /.test(base)) return "Ông " + base.slice(4) + (side ? " " + side : "");
+    if (/^Cụ ông/.test(base)) return "Cụ bà" + base.slice(6) + (side ? " " + side : "");
+    if (/^Cụ bà/.test(base)) return "Cụ ông" + base.slice(6) + (side ? " " + side : "");
+    if (/^Kỵ ông/.test(base)) return "Kỵ bà" + base.slice(6) + (side ? " " + side : "");
+    if (/^Kỵ bà/.test(base)) return "Kỵ ông" + base.slice(6) + (side ? " " + side : "");
+    return base ? (male ? "Chồng của " : "Vợ của ") + base.toLowerCase() : "";
+  }
+  if (kindOf(p) !== "blood") return "";
+  if (p.id === root.id) return "Gốc tham chiếu";
+  const ancR = ancestorsOf(people, root);
+  const ancP = ancestorsOf(people, p);
+  const d = bloodDepth(people, p) - bloodDepth(people, root);
+  const olderThan = (x, y) => seniorCompare(people, x, y) < 0;
+  const upIdx = ancR.findIndex((x) => x.id === p.id);
+  if (upIdx > 0) {
+    if (upIdx === 1) return male ? "Cha" : female ? "Mẹ" : "Cha/Mẹ";
+    if (upIdx === 2) return male ? "Ông" : female ? "Bà" : "Ông/Bà";
+    if (upIdx === 3) return male ? "Cụ ông" : female ? "Cụ bà" : "Cụ";
+    return male ? "Kỵ ông" : female ? "Kỵ bà" : "Kỵ";
+  }
+  if (ancP.some((x) => x.id === root.id)) {
+    if (d === 1) return "Con";
+    if (d === 2) return "Cháu";
+    if (d === 3) return "Chắt";
+    return "Chút";
+  }
+  const sibs = siblingGroup(people, root);
+  const sameParent = p.bloodParentId && p.bloodParentId === root.bloodParentId;
+  if (sameParent || sibs.some((x) => x.id === p.id)) {
+    if (olderThan(p, root)) return male ? "Anh" : female ? "Chị" : "Anh/Chị";
+    return "Em";
+  }
+  for (let i = 1; i < ancR.length; i++) {
+    const anc = ancR[i];
+    const isSib = (p.bloodParentId && p.bloodParentId === anc.bloodParentId)
+      || siblingGroup(people, anc).some((x) => x.id === p.id);
+    if (!isSib) continue;
+    const motherSide = anc.gender === "nu";
+    let core;
+    if (motherSide) core = male ? "Cậu" : female ? "Dì" : "Cậu/Dì";
+    else if (olderThan(p, anc)) core = "Bác";
+    else core = male ? "Chú" : female ? "Cô" : "Chú/Cô";
+    if (i === 1) return core;
+    if (i === 2) return (male ? "Ông " : female ? "Bà " : "") + core.toLowerCase();
+    if (i === 3) return (male ? "Cụ ông " : female ? "Cụ bà " : "Cụ ") + core.toLowerCase();
+    return (male ? "Kỵ ông " : female ? "Kỵ bà " : "Kỵ ") + core.toLowerCase();
+  }
+  // Con cháu của anh chị em ruột: xưng hô đúng tên hàng
+  if (d >= 1) {
+    const ancAtRootGen = ancP[d];
+    if (ancAtRootGen && ((ancAtRootGen.bloodParentId && ancAtRootGen.bloodParentId === root.bloodParentId)
+        || siblingGroup(people, root).some((x) => x.id === ancAtRootGen.id))) {
+      if (d <= 2) return "Cháu";   // hàng con và hàng cháu
+      if (d === 3) return "Chắt";  // hàng chắt
+      return "Chút";               // hàng chút
+    }
+  }
+  if (d === 0) {
+    const parentP = p.bloodParentId ? m.get(p.bloodParentId) : undefined;
+    const parentR = root.bloodParentId ? m.get(root.bloodParentId) : undefined;
+    let senior = null;
+    if (parentP && parentR && parentP.id !== parentR.id) senior = olderThan(parentP, parentR);
+    if (senior === null) senior = olderThan(p, root);
+    if (senior) return male ? "Anh họ" : female ? "Chị họ" : "Anh/Chị họ";
+    return "Em họ";
+  }
+  if (d <= 2) return "Cháu họ";    // hàng con và hàng cháu
+  if (d === 3) return "Chắt họ";   // hàng chắt
+  if (d > 3) return "Chút họ";     // hàng chút
+  return d === -1 ? "Đời trên 1" : "Đời trên " + (-d);
+}
+
+function computeFiveGen(people, a, b, shift = 0) {
   const repA = repOfPerson(people, a);
   if (!repA || kindOf(repA) !== "blood") return null;
   const depthA = bloodDepth(people, repA);
   const anc = ancestorsOf(people, repA);
-  const root = anc[Math.min(2, anc.length - 1)];
-  const maxDepth = depthA + 2;
+  const sh = Math.max(-2, Math.min(2, shift || 0));
+  const root = anc[Math.min(2 - sh, anc.length - 1)];
+  const maxDepth = depthA + 2 + sh;
   const rootDepth = bloodDepth(people, root);
   const include = new Set();
   for (const p of people) {
@@ -4709,9 +5259,10 @@ function checkData(people) {
         errs.push(`${k.name} chưa có thứ tự sinh trong anh chị em.`);
         continue;
       }
-      const prev = seenOrder.get(k.birthOrder);
-      if (prev) errs.push(`Trùng thứ tự sinh ${k.birthOrder}: ${prev.name} và ${k.name} (con của ${_nullishCoalesce(_optionalChain([m, 'access', _146 => _146.get, 'call', _147 => _147(parentId), 'optionalAccess', _148 => _148.name]), () => ( parentId))}).`);
-      else seenOrder.set(k.birthOrder, k);
+      const orderKey = (k.otherParentId || "") + "|" + k.birthOrder;
+      const prev = seenOrder.get(orderKey);
+      if (prev) errs.push(`Trùng thứ tự sinh ${k.birthOrder}: ${prev.name} và ${k.name} (cùng một bà mẹ, con của ${_nullishCoalesce(_optionalChain([m, 'access', _146 => _146.get, 'call', _147 => _147(parentId), 'optionalAccess', _148 => _148.name]), () => ( parentId))}).`);
+      else seenOrder.set(orderKey, k);
     }
   }
   // Trùng thứ tự vợ/chồng
@@ -4924,6 +5475,9 @@ function AdminView(props
           , React.createElement('button', { type: "button", onClick: props.onExportCsv, className: bigBtn,}
             , React.createElement(Download, { size: 18,} ), " Xuất gia-pha.csv"
           )
+          , React.createElement('button', { type: "button", onClick: props.onExportData, className: bigBtn,}
+            , React.createElement(Download, { size: 18,} ), " Xuất dulieu.json (bản chạy)"
+          )
           , React.createElement('button', { type: "button", onClick: props.onBackup, className: bigBtn,}
             , React.createElement(Download, { size: 18,} ), " Tải bản sao lưu theo ngày"
           )
@@ -5084,7 +5638,7 @@ function PersonForm(props
                       )
                     )
                     , React.createElement('label', null
-                      , React.createElement('span', { className: labelCls,}, "Thứ tự sinh trong anh chị em *"       )
+                      , React.createElement('span', { className: labelCls,}, "Thứ tự sinh trong cùng một bà mẹ *"       )
                       , React.createElement('input', { 'aria-label': "Thứ tự sinh"  , inputMode: "numeric", value: _nullishCoalesce(p.birthOrder, () => ( "")),
                         onChange: (e) => set({ birthOrder: numOrUndef(e.target.value) }), className: inputCls,} )
                     )
@@ -5161,6 +5715,17 @@ function PersonForm(props
                     , React.createElement('option', { value: 2,}, "B — thứ 2"   )
                     , React.createElement('option', { value: 3,}, "C — thứ 3"   )
                   )
+                )
+                , React.createElement('label', { className: "block"  ,}
+                  , React.createElement('span', { className: labelCls,}, "Cả / thứ" )
+                  , React.createElement('select', { 'aria-label': "Cả hoặc thứ", value: p.spouseRank || "",
+                      onChange: (e) => set({ spouseRank: e.target.value || undefined }),
+                      className: inputCls,}
+                    , React.createElement('option', { value: "",}, "Chưa ghi" )
+                    , React.createElement('option', { value: "ca",}, "Cả" )
+                    , React.createElement('option', { value: "thu",}, "Thứ" )
+                  )
+                  , React.createElement('span', { className: "mt-1 block text-sm text-[var(--muted)]"  ,}, "Để gọi Mẹ cả / Mẹ thứ, Bà cả / Bà thứ… khi cha, ông có nhiều vợ." )
                 )
                 , React.createElement('label', { className: "flex min-h-[50px] items-center gap-2.5 text-base font-medium sm:col-span-2"      ,}
                   , React.createElement('input', { type: "checkbox", checked: !!p.divorced, className: "h-6 w-6 accent-[#14532d]"  ,
@@ -5376,7 +5941,7 @@ function SiblingForm(props
               )
             )
             , React.createElement('label', null
-              , React.createElement('span', { className: labelCls,}, "Thứ tự sinh trong anh chị em *"       )
+              , React.createElement('span', { className: labelCls,}, "Thứ tự sinh trong cùng một bà mẹ *"       )
               , React.createElement('input', { 'aria-label': "Thứ tự sinh anh chị em"     , inputMode: "numeric", value: _nullishCoalesce(p.birthOrder, () => ( "")),
                 onChange: (e) => set({ birthOrder: numOrUndef(e.target.value) }), className: inputCls,} )
             )
@@ -5432,89 +5997,52 @@ ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(
 }catch(e){document.getElementById("root").innerHTML="<div style='padding:24px;font-family:sans-serif'><h2>Không chạy được app</h2><pre style='white-space:pre-wrap;color:#9c2b1e'>"+String(e&&e.message||e)+"</pre></div>";}
 </script>
 <script>
-// ===== Chức năng Đề xuất (bản Người trong họ) =====
 (function(){
-  var sender='', peopleNames=[];
-  var overlay=document.createElement('div');
-  overlay.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-start;justify-content:center;padding:20px 12px;z-index:9999';
-  overlay.innerHTML=
-   '<div style="background:#fff;border-radius:14px;max-width:560px;width:100%;padding:18px;border:2px solid #14532d;font-family:system-ui,sans-serif;color:#17301f">'
-  +'<h2 id="sgTitle" style="margin:0 0 4px;font-size:18px;color:#14532d"></h2>'
-  +'<div style="font-size:14px;color:#5b6b5f;line-height:1.5">Tên người gửi tự lấy từ ô đang mở. Ý kiến sẽ được gửi tới quản phả.</div>'
-  +'<label style="display:block;font-weight:700;font-size:14px;margin:12px 0 4px">Nội dung đề xuất *</label>'
-  +'<textarea id="sgContent" maxlength="1000" placeholder="Gõ ý kiến của anh/chị vào đây…" style="width:100%;box-sizing:border-box;border:1px solid #b9c8bc;border-radius:8px;padding:10px;font-size:16px;min-height:110px;font-family:inherit"></textarea>'
-  +'<div id="sgBox" style="display:none;border:1px solid #14532d;border-radius:8px;margin-top:4px;overflow-y:auto;max-height:264px;background:#fff"></div>'
-  +'<div id="sgCount" style="font-size:13px;color:#5b6b5f;margin-top:4px"></div>'
-  +'<input id="sgHp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">'
-  +'<div style="display:flex;gap:8px;margin-top:16px">'
-  +'<button id="sgSend" type="button" style="flex:1;min-height:46px;border:2px solid #14532d;background:#14532d;color:#fff;border-radius:9px;font-size:15px;font-weight:700">Gửi đề xuất</button>'
-  +'<button id="sgCancel" type="button" style="flex:1;min-height:46px;border:2px solid #b9c8bc;background:#fff;border-radius:9px;font-size:15px;font-weight:700">Hủy</button>'
-  +'</div></div>'
-  +'<form id="sgForm" action="https://docs.google.com/forms/d/e/1FAIpQLSd6bM6u2lEhkTwLjTFWjUQd106T8oemGOdWJYrU--ZyUjClng/formResponse" method="POST" target="sgFrame" style="display:none">'
-  +'<input name="entry.1860297199" id="sgSender"><input name="entry.1004829506" id="sgBody"></form>'
-  +'<iframe name="sgFrame" id="sgFrame" style="display:none"></iframe>';
-  document.body.appendChild(overlay);
-  var content=overlay.querySelector('#sgContent'), box=overlay.querySelector('#sgBox'), count=overlay.querySelector('#sgCount');
-  function norm(s){return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d');}
-  window.__openSuggest=function(name,names){
-    sender=name; peopleNames=names||[];
-    overlay.querySelector('#sgTitle').textContent='💬 Đề xuất của: '+name;
-    content.value=''; box.style.display='none'; count.textContent='';
-    overlay.style.display='flex';
-    setTimeout(function(){content.focus();},50);
-  };
-  overlay.querySelector('#sgCancel').onclick=function(){overlay.style.display='none';};
-  overlay.addEventListener('click',function(e){if(e.target===overlay)overlay.style.display='none';});
-  content.addEventListener('input',function(){
-    var pos=content.selectionStart, before=content.value.slice(0,pos);
-    var m=before.match(/([A-Za-zÀ-ỹ]+(?: [A-Za-zÀ-ỹ]+){0,3})$/);
-    box.innerHTML=''; box.style.display='none'; count.textContent='';
-    if(!m) return;
-    var words=m[1].split(' '), frag=null, hits=[];
-    for(var k=Math.min(4,words.length);k>=1;k--){
-      var cand=words.slice(words.length-k).join(' ');
-      if(norm(cand).replace(/ /g,'').length<2) continue;
-      var q=norm(cand);
-      var found=peopleNames.filter(function(name){var n=norm(name);return n.indexOf(q)>=0&&n!==q;});
-      if(found.length){frag={text:cand,start:pos-cand.length,end:pos};hits=found;break;}
-    }
-    if(!frag) return;
-    var q2=norm(frag.text);
-    hits.sort(function(a,b){
-      function rank(name){var n=norm(name);if(n.indexOf(q2)===0)return 0;if(n.indexOf(' '+q2)>=0)return 1;return 2;}
-      return rank(a)-rank(b);
-    });
-    hits.forEach(function(name){
-      var b=document.createElement('button');b.type='button';b.textContent=name;
-      b.style.cssText='display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #e3ece4;background:#fff;padding:11px 12px;font-size:16px;cursor:pointer';
-      var pick=function(ev){if(ev)ev.preventDefault();
-        content.value=content.value.slice(0,frag.start)+name+' '+content.value.slice(frag.end);
-        var p=frag.start+name.length+1;content.focus();content.setSelectionRange(p,p);
-        box.innerHTML='';box.style.display='none';count.textContent='';
-      };
-      b.addEventListener('mousedown',pick);
-      b.addEventListener('touchstart',pick,{passive:false});
-      box.appendChild(b);
-    });
-    box.style.display='block';
-    count.textContent=hits.length+' người trùng hợp'+(hits.length>6?', kéo xuống xem tiếp hoặc gõ thêm để thu hẹp':'');
-  });
-  overlay.querySelector('#sgSend').onclick=function(){
-    var text=content.value.trim();
-    if(overlay.querySelector('#sgHp').value) return;
-    if(!text){alert('Anh/chị gõ nội dung đề xuất trước đã.');return;}
-    var btn=this;btn.disabled=true;btn.textContent='Đang gửi…';
-    overlay.querySelector('#sgSender').value=sender;
-    overlay.querySelector('#sgBody').value=text;
-    var done=false;
-    var finish=function(){if(done)return;done=true;
-      overlay.style.display='none';btn.disabled=false;btn.textContent='Gửi đề xuất';
-      alert('Đã gửi đề xuất, cảm ơn anh/chị.');
-    };
-    overlay.querySelector('#sgFrame').onload=finish;
-    overlay.querySelector('#sgForm').submit();
-    setTimeout(finish,3000);
-  };
+ var sender='',names=[];
+ var ov=document.createElement('div');
+ ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-start;justify-content:center;padding:20px 12px;z-index:9999';
+ ov.innerHTML='<div style="background:#fff;border-radius:14px;max-width:560px;width:100%;padding:18px;border:2px solid #14532d;font-family:system-ui,sans-serif;color:#17301f">'
+ +'<h2 id="sgT" style="margin:0 0 4px;font-size:18px;color:#14532d"></h2>'
+ +'<div style="font-size:14px;color:#5b6b5f">Tên người gửi tự lấy từ ô đang mở. Ý kiến sẽ được gửi tới quản phả.</div>'
+ +'<label style="display:block;font-weight:700;font-size:14px;margin:12px 0 4px">Nội dung đề xuất *</label>'
+ +'<textarea id="sgC" maxlength="1000" placeholder="Gõ ý kiến của anh/chị vào đây…" style="width:100%;box-sizing:border-box;border:1px solid #b9c8bc;border-radius:8px;padding:10px;font-size:16px;min-height:110px;font-family:inherit"></textarea>'
+ +'<div id="sgB" style="display:none;border:1px solid #14532d;border-radius:8px;margin-top:4px;overflow-y:auto;max-height:264px;background:#fff"></div>'
+ +'<div id="sgN" style="font-size:13px;color:#5b6b5f;margin-top:4px"></div>'
+ +'<input id="sgH" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px">'
+ +'<div style="display:flex;gap:8px;margin-top:16px"><button id="sgS" type="button" style="flex:1;min-height:46px;border:2px solid #14532d;background:#14532d;color:#fff;border-radius:9px;font-size:15px;font-weight:700">Gửi đề xuất</button>'
+ +'<button id="sgX" type="button" style="flex:1;min-height:46px;border:2px solid #b9c8bc;background:#fff;border-radius:9px;font-size:15px;font-weight:700">Hủy</button></div></div>'
+ +'<form id="sgF" action="https://docs.google.com/forms/d/e/1FAIpQLSd6bM6u2lEhkTwLjTFWjUQd106T8oemGOdWJYrU--ZyUjClng/formResponse" method="POST" target="sgFr" style="display:none"><input name="entry.1860297199" id="sgSender"><input name="entry.1004829506" id="sgBody"></form>'
+ +'<iframe name="sgFr" id="sgFr" style="display:none"></iframe>';
+ document.body.appendChild(ov);
+ var c=ov.querySelector('#sgC'),box=ov.querySelector('#sgB'),cnt=ov.querySelector('#sgN');
+ function norm(s){return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d');}
+ window.__openSuggest=function(name,ns){sender=name;names=ns||[];ov.querySelector('#sgT').textContent='💬 Đề xuất của: '+name;c.value='';box.style.display='none';cnt.textContent='';ov.style.display='flex';setTimeout(function(){c.focus();},50);};
+ ov.querySelector('#sgX').onclick=function(){ov.style.display='none';};
+ ov.addEventListener('click',function(e){if(e.target===ov)ov.style.display='none';});
+ c.addEventListener('input',function(){
+  var pos=c.selectionStart,m=c.value.slice(0,pos).match(/([A-Za-zÀ-ỹ]+(?: [A-Za-zÀ-ỹ]+){0,3})$/);
+  box.innerHTML='';box.style.display='none';cnt.textContent='';if(!m)return;
+  var words=m[1].split(' '),frag=null,hits=[];
+  for(var k=Math.min(4,words.length);k>=1;k--){var cand=words.slice(words.length-k).join(' ');
+   if(norm(cand).replace(/ /g,'').length<2)continue;var q=norm(cand);
+   var found=names.filter(function(n){var nn=norm(n);return nn.indexOf(q)>=0&&nn!==q;});
+   if(found.length){frag={start:pos-cand.length,end:pos};hits=found;break;}}
+  if(!frag)return;
+  hits.forEach(function(name){var b=document.createElement('button');b.type='button';b.textContent=name;
+   b.style.cssText='display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #e3ece4;background:#fff;padding:11px 12px;font-size:16px';
+   var pick=function(ev){if(ev)ev.preventDefault();c.value=c.value.slice(0,frag.start)+name+' '+c.value.slice(frag.end);var p=frag.start+name.length+1;c.focus();c.setSelectionRange(p,p);box.style.display='none';cnt.textContent='';};
+   b.addEventListener('mousedown',pick);b.addEventListener('touchstart',pick,{passive:false});box.appendChild(b);});
+  box.style.display='block';
+  cnt.textContent=hits.length+' người trùng hợp'+(hits.length>6?', kéo xuống xem tiếp hoặc gõ thêm để thu hẹp':'');
+ });
+ ov.querySelector('#sgS').onclick=function(){
+  var text=c.value.trim();if(ov.querySelector('#sgH').value)return;
+  if(!text){alert('Anh/chị gõ nội dung đề xuất trước đã.');return;}
+  var btn=this;btn.disabled=true;btn.textContent='Đang gửi…';
+  ov.querySelector('#sgSender').value=sender;ov.querySelector('#sgBody').value=text;
+  var done=false,finish=function(){if(done)return;done=true;ov.style.display='none';btn.disabled=false;btn.textContent='Gửi đề xuất';alert('Đã gửi đề xuất, cảm ơn anh/chị.');};
+  ov.querySelector('#sgFr').onload=finish;ov.querySelector('#sgF').submit();setTimeout(finish,3000);
+ };
 })();
 </script>
 </body></html>
