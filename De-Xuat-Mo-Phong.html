@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mô phỏng nút Đề xuất</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;background:#f3f6f3;color:#17301f}
+.wrap{max-width:720px;margin:0 auto;padding:16px}
+h1{font-size:20px;color:#14532d}
+.note{font-size:14px;color:#5b6b5f;line-height:1.5}
+.card{background:#fff;border:2px solid #14532d;border-radius:14px;padding:14px;display:flex;gap:14px;align-items:flex-start}
+.photo{width:90px;height:120px;flex:0 0 90px;border:2px dashed #14532d;border-radius:10px;background:#eef5ee;display:flex;align-items:center;justify-content:center;color:#5b6b5f;font-weight:700}
+.name{font-size:19px;font-weight:800;color:#14532d}
+.info{font-size:15px;margin-top:4px;line-height:1.55}
+.btn{min-height:46px;border:2px solid #b9c8bc;background:#fff;border-radius:9px;padding:0 16px;font-size:15px;font-weight:700;cursor:pointer}
+.btn.primary{background:#14532d;color:#fff;border-color:#14532d}
+#suggestBtn{margin-top:10px}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-start;justify-content:center;padding:20px 12px;z-index:10}
+.overlay.open{display:flex}
+.modal{background:#fff;border-radius:14px;max-width:560px;width:100%;padding:18px;border:2px solid #14532d}
+.modal h2{margin:0 0 4px;font-size:18px;color:#14532d}
+label{display:block;font-weight:700;font-size:14px;margin:12px 0 4px}
+input,textarea{width:100%;box-sizing:border-box;border:1px solid #b9c8bc;border-radius:8px;padding:10px;font-size:16px;font-family:inherit}
+textarea{min-height:110px}
+.row{display:flex;gap:8px;margin-top:16px}.row .btn{flex:1}
+#toast{display:none;background:#14532d;color:#fff;border-radius:9px;padding:12px 14px;margin-top:14px;font-weight:700}
+table{width:100%;border-collapse:collapse;background:#fff;font-size:14px}
+th,td{border:1px solid #d5e0d7;padding:8px;text-align:left;vertical-align:top}
+th{background:#eef5ee}
+.empty{color:#5b6b5f;font-size:14px}
+.hp{position:absolute;left:-9999px}
+#suggestBox{display:none;border:1px solid #14532d;border-radius:8px;margin-top:4px;overflow:hidden;background:#fff}
+#suggestBox button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #e3ece4;background:#fff;padding:11px 12px;font-size:16px;cursor:pointer}
+#suggestBox button:last-child{border-bottom:0}
+#suggestBox button:active{background:#eef5ee}
+.hint{font-size:13px;color:#5b6b5f;margin-top:4px}
+</style></head><body><div class="wrap">
+<h1>Mô phỏng nút Đề xuất</h1>
+<p class="note">Phần trên là cái người trong họ nhìn thấy. Bảng ở dưới là phía sau nền mô phỏng nơi nhận, thực tế sẽ là kết quả Google Form của quản phả, người gửi không nhìn thấy.</p>
+
+<div class="card">
+  <div class="photo">Ảnh</div>
+  <div>
+    <div class="name">Lê Văn Mẫu</div>
+    <div class="info">Năm sinh: 1948 · Năm mất: —<br>Cha mẹ: Lê Văn Cha · Nguyễn Thị Mẹ</div>
+    <button class="btn" id="suggestBtn" type="button">💬 Đề xuất</button>
+  </div>
+</div>
+<div id="toast"></div>
+
+<h1 style="margin-top:28px">Phía sau nền: bảng nhận mô phỏng tại chỗ (bản thật ghi vào Google Sheet của quản phả)</h1>
+<p class="empty" id="emptyMsg">Chưa có đề xuất nào. Anh bấm Đề xuất ở trên và gửi thử.</p>
+<table id="tbl" style="display:none"><thead><tr>
+<th>Thời gian</th><th>Người gửi</th><th>Nội dung</th>
+</tr></thead><tbody id="tbody"></tbody></table>
+</div>
+
+<div class="overlay" id="overlay">
+ <div class="modal" role="dialog" aria-label="Gửi đề xuất">
+  <h2>💬 Đề xuất của: Lê Văn Mẫu</h2>
+  <div class="note">Tên người gửi tự lấy từ ô đang mở. Ý kiến sẽ được gửi tới quản phả. Ví dụ: sửa năm sinh, bổ sung con cháu, ngày giỗ, ghi chú thêm.</div>
+  <label for="content">Nội dung đề xuất *</label>
+  <textarea id="content" maxlength="1000" placeholder="Gõ ý kiến của anh/chị vào đây…"></textarea>
+  <div id="suggestBox"></div>
+  <div class="hint">Gõ tên người trong họ ở bất cứ vị trí nào trong câu, có dấu hay không dấu đều gợi ý tối đa 3 tên. Tên tạm để kiểm tra: <b>Lê Quốc Anh</b> · <b>Lê Thị Hoa</b> · <b>Lê Văn Đức</b>.</div>
+  <input class="hp" id="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+  <div class="row">
+    <button class="btn primary" id="sendBtn" type="button">Gửi đề xuất</button>
+    <button class="btn" id="cancelBtn" type="button">Hủy</button>
+  </div>
+ </div>
+</div>
+
+<script>
+var overlay=document.getElementById('overlay');
+document.getElementById('suggestBtn').onclick=function(){
+  overlay.classList.add('open');
+  setTimeout(function(){document.getElementById('content').focus();},50);
+};
+document.getElementById('cancelBtn').onclick=function(){overlay.classList.remove('open');};
+overlay.addEventListener('click',function(e){if(e.target===overlay)overlay.classList.remove('open');});
+document.getElementById('sendBtn').onclick=function(){
+  var content=document.getElementById('content').value.trim();
+  var sender='Lê Văn Mẫu';
+  if(document.getElementById('hp').value) return; // ô bẫy chống rác tự động
+  if(!content){alert('Anh/chị gõ nội dung đề xuất trước đã.');return;}
+  var btn=this; btn.disabled=true; btn.textContent='Đang gửi…';
+  // Gửi ngầm thật vào Google Form qua form ẩn
+  document.getElementById('hfSender').value=sender;
+  document.getElementById('hfContent').value=content;
+  var frame=document.getElementById('hiddenFrame');
+  var done=false;
+  var finish=function(){ if(done) return; done=true;
+    var tr=document.createElement('tr');
+    [new Date().toLocaleString('vi-VN'),sender,content].forEach(function(t){
+      var td=document.createElement('td'); td.textContent=t; tr.appendChild(td);
+    });
+    document.getElementById('tbody').appendChild(tr);
+    document.getElementById('tbl').style.display='';
+    document.getElementById('emptyMsg').style.display='none';
+    overlay.classList.remove('open');
+    document.getElementById('content').value='';
+    btn.disabled=false; btn.textContent='Gửi đề xuất';
+    var toast=document.getElementById('toast');
+    toast.textContent='Đã gửi đề xuất, cảm ơn anh/chị.';
+    toast.style.display='block';
+    setTimeout(function(){toast.style.display='none';},4000);
+  };
+  frame.onload=finish;
+  document.getElementById('hiddenForm').submit();
+  setTimeout(finish,3000); // dự phòng nếu iframe không báo tải xong
+};
+
+// --- Tự điền tên người trong họ khi gõ trong ô nội dung ---
+// Bản thật: danh sách này lấy từ dữ liệu gia phả đang hiển thị.
+var PEOPLE=['Lê Quốc Anh','Lê Văn Mẫu','Lê Văn Cha','Nguyễn Thị Mẹ','Lê Thị Hoa','Lê Văn Đức','Lê Thị Lan','Lê Quốc Bảo','Lê Minh Tuấn','Lê Thu Hằng'];
+function norm(s){return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d');}
+var contentEl=document.getElementById('content'), box=document.getElementById('suggestBox');
+function currentFragment(){
+  var pos=contentEl.selectionStart, before=contentEl.value.slice(0,pos);
+  var m=before.match(/([A-Za-zÀ-ỹ]+(?: [A-Za-zÀ-ỹ]+){0,3})$/);
+  return m?{text:m[1],start:pos-m[1].length,end:pos}:null;
+}
+contentEl.addEventListener('input',function(){
+  var full=currentFragment();
+  box.innerHTML=''; box.style.display='none';
+  if(!full) return;
+  var words=full.text.split(' '), frag=null, hits=[];
+  for(var k=Math.min(4,words.length);k>=1;k--){
+    var cand=words.slice(words.length-k).join(' ');
+    if(norm(cand).length<2) continue;
+    var q=norm(cand);
+    var found=PEOPLE.filter(function(name){
+      var n=norm(name);
+      return n.indexOf(q)>=0 && n!==q;
+    });
+    if(found.length){
+      frag={text:cand,start:full.end-cand.length,end:full.end};
+      hits=found.slice(0,3);
+      break;
+    }
+  }
+  if(!frag) return;
+  if(!hits.length) return;
+  hits.forEach(function(name){
+    var b=document.createElement('button'); b.type='button'; b.textContent=name;
+    var pick=function(ev){ if(ev) ev.preventDefault();
+      var v=contentEl.value;
+      contentEl.value=v.slice(0,frag.start)+name+' '+v.slice(frag.end);
+      var p=frag.start+name.length+1;
+      contentEl.focus(); contentEl.setSelectionRange(p,p);
+      box.innerHTML=''; box.style.display='none';
+    };
+    b.addEventListener('mousedown',pick);
+    b.addEventListener('touchstart',pick,{passive:false});
+    box.appendChild(b);
+  });
+  box.style.display='block';
+});
+contentEl.addEventListener('blur',function(){setTimeout(function(){box.style.display='none';},200);});
+</script><form id="hiddenForm" action="https://docs.google.com/forms/d/e/1FAIpQLSd6bM6u2lEhkTwLjTFWjUQd106T8oemGOdWJYrU--ZyUjClng/formResponse" method="POST" target="hiddenFrame" style="display:none">
+<input name="entry.1860297199" id="hfSender">
+<input name="entry.1004829506" id="hfContent">
+</form>
+<iframe name="hiddenFrame" id="hiddenFrame" style="display:none"></iframe>
+</body></html>
