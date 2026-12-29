@@ -1881,11 +1881,13 @@ async function replacePersonRecord(p) {
   return p;
 }
 function sanitizePerson(v) {
-  if (!v || typeof v.id !== "string" || typeof v.name !== "string") return null;
-  const num = (x) => (typeof x === "number" && Number.isFinite(x) ? x : undefined);
-  const str = (x) => (typeof x === "string" && x ? x : undefined);
+  if (!v || (typeof v.id !== "string" && typeof v.id !== "number")) return null;
+  const nm = typeof v.name === "string" ? v.name : (typeof v.hoTen === "string" ? v.hoTen : "");
+  if (!nm) return null;
+  const num = (x) => (typeof x === "number" && Number.isFinite(x) ? x : (typeof x === "string" && x.trim() && Number.isFinite(Number(x)) ? Number(x) : undefined));
+  const str = (x) => (typeof x === "string" && x ? x : (typeof x === "number" ? String(x) : undefined));
   return {
-    id: v.id, name: v.name, gender: v.gender === "nu" ? "nu" : "nam",
+    id: String(v.id), name: nm, gender: v.gender === "nu" ? "nu" : "nam",
     birth: num(v.birth), death: num(v.death), gioAm: str(v.gioAm), note: str(v.note),
     bloodParentId: str(v.bloodParentId), otherParentId: str(v.otherParentId),
     birthOrder: num(v.birthOrder), adopted: v.adopted === true || undefined,
@@ -2290,10 +2292,23 @@ function App() {
         } catch (eJs) {}
         /* Database chính thức: file dulieu.json cùng thư mục với file chạy. */
         try {
-          const res = await fetch("dulieu.json?t=" + Date.now(), { cache: "no-store" });
-          if (res.ok) {
-            const json = await res.json();
-            const list = (Array.isArray(json.people) ? json.people : []).map(sanitizePerson).filter(Boolean);
+          let json = null;
+          for (const fname of ["dulieu.json", "Dulieu.json", "du-lieu.json"]) {
+            try {
+              const res = await fetch(fname + "?t=" + Date.now(), { cache: "no-store" });
+              if (!res.ok) continue;
+              const text = (await res.text()).replace(/^\uFEFF/, "");
+              json = JSON.parse(text);
+              break;
+            } catch (eF) {}
+          }
+          if (json) {
+            const rawPeople = Array.isArray(json) ? json
+              : Array.isArray(json.people) ? json.people
+              : json.people && typeof json.people === "object" ? Object.values(json.people)
+              : Array.isArray(json.records) ? json.records.map((r) => (r && r.value) || r)
+              : [];
+            const list = rawPeople.map(sanitizePerson).filter(Boolean);
             if (list.length > 0) {
               if (!alive) return;
               setPeople(list);
@@ -3256,7 +3271,7 @@ function App() {
     setMode("member");
     setPassword("");
     setPasswordError("");
-    setScreen("choose");
+    setScreen("app");
     setInfoCollapsed(false);
     setBusy(false);
     const firstBlood = peopleRef.current.find((p) => kindOf(p) === "blood");
@@ -3467,7 +3482,7 @@ function App() {
 
         , searchOpen && (
           React.createElement('div', { ref: searchPanelRef,}
-            , React.createElement('p', { className: "mt-2 text-sm font-semibold text-[var(--muted)]"   ,}, people.length, " người"
+            , React.createElement('p', { className: "mt-2 text-sm font-semibold text-[var(--muted)]"   ,}, people.length, " người", status === "sample" && " · chưa đọc được dulieu.json, đang là dữ liệu mẫu", status === "loading" && " · đang nạp dulieu.json…"
             )
         , isAdmin && (
           React.createElement('p', { className: "mt-3 rounded-lg bg-[var(--surface-2)] px-3 py-2 text-[15px] leading-relaxed"      ,}, "Chế độ quản phả: nhấn ô một người để sửa, thêm con, thêm vợ/chồng, thêm con riêng, thêm anh, chị, em, thêm cha, mẹ hoặc xóa ngay ở vùng thông tin dưới cùng. Kiểm tra dữ liệu, xuất/nhập và sao lưu nằm trong khu quản phả bên dưới sơ đồ."
