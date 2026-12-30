@@ -22,7 +22,7 @@
     },
     {
       "id": "P0003",
-      "name": "Lê Tam Kính",
+      "name": "Lê Tam Kính (con thứ ba)",
       "gender": "nam",
       "birth": 1916,
       "death": 1998,
@@ -44,11 +44,12 @@
     },
     {
       "id": "P0006",
-      "name": "Lê Văn Ngữ",
+      "name": "Lê Văn Ngữ (con út)",
       "gender": "nam",
       "birth": 1930,
       "death": 1984,
       "gioAm": "16/8",
+      "note": "Năm 1960 ra sống ở Hà Nội",
       "bloodParentId": "P0001",
       "otherParentId": "P0002",
       "birthOrder": 8
@@ -659,6 +660,22 @@
       ],
       "content": "Tốt nghiệp đại học UEB (liên kết Troy)",
       "source": ""
+    },
+    {
+      "id": "Emy9v6uw0",
+      "year": 1960,
+      "qualifier": "exact",
+      "calendar": "duong",
+      "place": "Hà Nội",
+      "personId": "P0006",
+      "tagIds": [],
+      "tagNames": [],
+      "keywordIds": [
+        "K012",
+        "K010"
+      ],
+      "content": "Bắt đầu làm việc tại Chương trình phát thanh Quân đội (VOV) và sinh sống tại Hà Nội.",
+      "source": "Chú Vu, Lê Cộng Hòa kể lại. Có ghi trong sách."
     }
   ],
   "keywords": [
