@@ -1,5 +1,5 @@
 {
-  "exportedAt": "2026-12-29",
+  "exportedAt": "2026-12-30",
   "people": [
     {
       "id": "P0001",
@@ -265,7 +265,7 @@
     },
     {
       "id": "P0040",
-      "name": "Chị Hạnh",
+      "name": "Lê Thị Mỹ Hạnh",
       "gender": "nu",
       "birth": 1960,
       "spouseOfId": "P0039",
@@ -496,6 +496,7 @@
       "name": "Lê .... Linh",
       "gender": "nam",
       "bloodParentId": "P0067",
+      "otherParentId": "P0071",
       "birthOrder": 1
     },
     {
@@ -503,6 +504,7 @@
       "name": "Lê Trọng",
       "gender": "nam",
       "bloodParentId": "P0067",
+      "otherParentId": "P0071",
       "birthOrder": 2
     },
     {
@@ -608,6 +610,55 @@
       ],
       "content": "Kết hôn",
       "source": "Giấy Đăng ký kết hôn"
+    },
+    {
+      "id": "Emy8pfr9o",
+      "year": 2009,
+      "qualifier": "exact",
+      "calendar": "duong",
+      "place": "Hà Nội",
+      "personId": "P0037",
+      "tagIds": [
+        "P0036"
+      ],
+      "tagNames": [],
+      "keywordIds": [
+        "K004"
+      ],
+      "content": "Lấy chồng",
+      "source": "Giấy Đăng ký kết hôn"
+    },
+    {
+      "id": "Emy8pmbgw",
+      "year": 1979,
+      "qualifier": "exact",
+      "calendar": "duong",
+      "place": "Hà Nội",
+      "personId": "P0043",
+      "tagIds": [
+        "P0038"
+      ],
+      "tagNames": [],
+      "keywordIds": [
+        "K004"
+      ],
+      "content": "Kết hôn",
+      "source": ""
+    },
+    {
+      "id": "Emy9tdnud",
+      "year": 2025,
+      "qualifier": "exact",
+      "calendar": "duong",
+      "place": "Trường UEB, Hà Nội",
+      "personId": "P0025",
+      "tagIds": [],
+      "tagNames": [],
+      "keywordIds": [
+        "K008"
+      ],
+      "content": "Tốt nghiệp đại học UEB (liên kết Troy)",
+      "source": ""
     }
   ],
   "keywords": [
@@ -824,7 +875,7 @@
       "Cha/Mẹ · Bác/Chú/Cô/Dì",
       "Anh/Chị/Em",
       "Con/Cháu",
-      "Cháu/Chắt/Chút"
+      "Cháu/Chắt"
     ],
     "branches": {
       "P0003": "Chi bác cả",
