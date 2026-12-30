@@ -676,6 +676,27 @@
       ],
       "content": "Bắt đầu làm việc tại Chương trình phát thanh Quân đội (VOV) và sinh sống tại Hà Nội.",
       "source": "Chú Vu, Lê Cộng Hòa kể lại. Có ghi trong sách."
+    },
+    {
+      "id": "Emy9v9pf0",
+      "year": 1954,
+      "qualifier": "exact",
+      "calendar": "duong",
+      "place": "Hà Nội",
+      "personId": "P0003",
+      "tagIds": [
+        "P0004",
+        "P0008",
+        "P0010",
+        "P0033"
+      ],
+      "tagNames": [],
+      "keywordIds": [
+        "K012",
+        "K010"
+      ],
+      "content": "Công tác và sống tại Hà Nội",
+      "source": ""
     }
   ],
   "keywords": [
