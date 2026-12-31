@@ -641,10 +641,10 @@
       "id": "P0087",
       "name": "Con",
       "gender": "nam",
+      "birth": 2026,
       "bloodParentId": "P0074",
       "otherParentId": "P0076",
-      "birthOrder": 1,
-      "birth": 2026
+      "birthOrder": 1
     }
   ],
   "events": [
