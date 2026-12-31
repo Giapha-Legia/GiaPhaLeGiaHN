@@ -768,6 +768,178 @@
       ],
       "content": "Công tác và sống tại Hà Nội",
       "source": ""
+    },
+    {
+      "id": "Emyblpmjk",
+      "year": 1981,
+      "qualifier": "exact",
+      "calendar": "duong",
+      "place": "Trường C3 Phan Đình Phùng, Hà Nội",
+      "personId": "P0014",
+      "tagIds": [],
+      "tagNames": [],
+      "keywordIds": [
+        "K008"
+      ],
+      "content": "Tốt nghiệp phổ thông",
+      "source": "Bằng Tốt nghiệp"
+    },
+    {
+      "id": "Emyblrqpl",
+      "year": 1981,
+      "qualifier": "exact",
+      "calendar": "duong",
+      "place": "Vĩnh Yên, Vĩnh Phú (nay là Phú Thọ)",
+      "personId": "P0014",
+      "tagIds": [],
+      "tagNames": [],
+      "keywordIds": [
+        "K007",
+        "K014"
+      ],
+      "content": "Nhập ngũ. Học tại Đại học KTQS (nay là Học viện Kỹ thuật quân sự)",
+      "source": ""
+    },
+    {
+      "id": "Emyblt9mv",
+      "year": 1986,
+      "qualifier": "exact",
+      "calendar": "duong",
+      "place": "Vĩnh Yên, Vĩnh Phú (nay là Phú Thọ)",
+      "personId": "P0014",
+      "tagIds": [],
+      "tagNames": [],
+      "keywordIds": [
+        "K008",
+        "K014"
+      ],
+      "content": "Trung úy. Tốt nghiệp Đại học",
+      "source": "Bằng Tốt nghiệp Đại học"
+    },
+    {
+      "id": "Emyblun3i",
+      "year": 1997,
+      "qualifier": "exact",
+      "calendar": "duong",
+      "place": "Hà Nội",
+      "personId": "P0014",
+      "tagIds": [
+        "P0015"
+      ],
+      "tagNames": [],
+      "keywordIds": [
+        "K004"
+      ],
+      "content": "Kết hôn",
+      "source": "Giấy Đăng ký kết hôn"
+    },
+    {
+      "id": "Emyblw1uh",
+      "year": 2007,
+      "qualifier": "exact",
+      "calendar": "duong",
+      "place": "Hà Nội",
+      "personId": "P0014",
+      "tagIds": [],
+      "tagNames": [],
+      "keywordIds": [
+        "K008"
+      ],
+      "content": "Hoàn thành Luận án Tiến sỹ kỹ thuật",
+      "source": "Bằng Tiến sỹ"
+    },
+    {
+      "id": "Emyblxj35",
+      "year": 2012,
+      "qualifier": "exact",
+      "calendar": "duong",
+      "place": "Hà Nội",
+      "personId": "P0014",
+      "tagIds": [],
+      "tagNames": [],
+      "keywordIds": [
+        "K014",
+        "K025"
+      ],
+      "content": "Đại tá. Trưởng phòng.",
+      "source": "Quyết định bổ nhiệm"
+    },
+    {
+      "id": "Emybly8tp",
+      "year": 2022,
+      "qualifier": "exact",
+      "calendar": "duong",
+      "place": "Hà Nội",
+      "personId": "P0014",
+      "tagIds": [],
+      "tagNames": [],
+      "keywordIds": [],
+      "content": "Đại tá. Nghỉ chờ hưu",
+      "source": "Quyết định"
+    },
+    {
+      "id": "Emybm01dd",
+      "year": 2023,
+      "qualifier": "exact",
+      "calendar": "duong",
+      "place": "Hà Nội",
+      "personId": "P0014",
+      "tagIds": [],
+      "tagNames": [],
+      "keywordIds": [
+        "K024"
+      ],
+      "content": "Nghỉ hưu",
+      "source": "Quyết định nghỉ hưu"
+    },
+    {
+      "id": "Emybm5gaj",
+      "year": 2016,
+      "qualifier": "exact",
+      "calendar": "duong",
+      "place": "Trường PTTH Phan Đình Phùng, Hà Nội",
+      "personId": "P0023",
+      "tagIds": [],
+      "tagNames": [],
+      "keywordIds": [
+        "K008",
+        "K007",
+        "K012"
+      ],
+      "content": "Tốt nghiệp phổ thông. Đi du học Phần Lan",
+      "source": "Bằng Tốt nghiệp"
+    },
+    {
+      "id": "Emybm7jkc",
+      "year": 2020,
+      "qualifier": "exact",
+      "calendar": "duong",
+      "place": "Lahti, Phần Lan",
+      "personId": "P0023",
+      "tagIds": [],
+      "tagNames": [],
+      "keywordIds": [
+        "K008"
+      ],
+      "content": "Tốt nghiệp Đại học",
+      "source": "Bằng Tốt nghiệp"
+    },
+    {
+      "id": "Emybm8x9d",
+      "year": 2025,
+      "qualifier": "exact",
+      "calendar": "duong",
+      "place": "Hà Nội, Việt Nam",
+      "personId": "P0023",
+      "tagIds": [
+        "P0014",
+        "P0015",
+        "P0025"
+      ],
+      "tagNames": [],
+      "keywordIds": [],
+      "content": "Về nước.",
+      "source": ""
     }
   ],
   "keywords": [
@@ -974,6 +1146,20 @@
       "id": "K023",
       "name": "khác",
       "parentId": "K022",
+      "synonyms": [],
+      "hidden": false
+    },
+    {
+      "id": "K024",
+      "name": "Hưu trí",
+      "parentId": "K009",
+      "synonyms": [],
+      "hidden": false
+    },
+    {
+      "id": "K025",
+      "name": "Công danh",
+      "parentId": "K001",
       "synonyms": [],
       "hidden": false
     }
