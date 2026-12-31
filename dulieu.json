@@ -74,7 +74,7 @@
     },
     {
       "id": "P0009",
-      "name": "Chị Oanh",
+      "name": "......... Oanh",
       "gender": "nu",
       "birth": 1945,
       "spouseOfId": "P0008",
@@ -210,7 +210,7 @@
     },
     {
       "id": "P0034",
-      "name": "Chị Hậu",
+      "name": "...... Hậu",
       "gender": "nu",
       "birth": 1953,
       "spouseOfId": "P0033",
@@ -283,7 +283,7 @@
     },
     {
       "id": "P0042",
-      "name": "Hoàng Hải",
+      "name": "Nguyễn ...... Hải",
       "gender": "nam",
       "birth": 1963,
       "spouseOfId": "P0041",
@@ -343,7 +343,7 @@
     },
     {
       "id": "P0051",
-      "name": "Đoàn Thành",
+      "name": "Đoàn .... Thành",
       "gender": "nam",
       "birth": 1940,
       "death": 2020,
@@ -352,7 +352,7 @@
     },
     {
       "id": "P0052",
-      "name": "Đoàn Dũng",
+      "name": "Đoàn ...... Dũng",
       "gender": "nam",
       "birth": 1968,
       "bloodParentId": "P0010",
