@@ -1,5 +1,5 @@
 {
-  "exportedAt": "2026-12-30",
+  "exportedAt": "2026-12-31",
   "people": [
     {
       "id": "P0001",
@@ -12,10 +12,10 @@
     },
     {
       "id": "P0002",
-      "name": "Lê Thị Nịnh",
+      "name": "Nguyễn Thị Cần",
       "gender": "nu",
       "birth": 1885,
-      "death": 1950,
+      "death": 1940,
       "gioAm": "20/12",
       "spouseOfId": "P0001",
       "spouseOrder": 1
