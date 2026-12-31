@@ -1888,7 +1888,6 @@ function sanitizePerson(v) {
   return {
     id: v.id, name: v.name, gender: v.gender === "nu" ? "nu" : "nam",
     birth: num(v.birth), death: num(v.death), gioAm: str(v.gioAm), note: str(v.note),
-    photo: str(v.photo), /* chừa sẵn cho chức năng ảnh: đường dẫn file ảnh, ví dụ anh/P0043.jpg */
     bloodParentId: str(v.bloodParentId), otherParentId: str(v.otherParentId),
     birthOrder: num(v.birthOrder), adopted: v.adopted === true || undefined,
     siblingOfId: str(v.siblingOfId),
@@ -2277,7 +2276,7 @@ function App() {
             if (list.length > 0) {
               if (!alive) return;
               setPeople(list);
-              setEvents(mergeLocalEvents(jsonJs.events));
+              setEvents((Array.isArray(jsonJs.events) ? jsonJs.events : []).filter((e) => e && e.id));
               if (Array.isArray(jsonJs.keywords) && jsonJs.keywords.length > 0) setKeywords(jsonJs.keywords.filter((k) => k && k.id));
               if (jsonJs.labels && Array.isArray(jsonJs.labels.levels) && jsonJs.labels.levels.length === 5) {
                 const lv = { levels: jsonJs.labels.levels.map((x) => String(x)), branches: jsonJs.labels.branches || {}, familyName: jsonJs.labels.familyName || "" };
@@ -2299,7 +2298,7 @@ function App() {
             if (list.length > 0) {
               if (!alive) return;
               setPeople(list);
-              setEvents(mergeLocalEvents(json.events));
+              setEvents((Array.isArray(json.events) ? json.events : []).filter((e) => e && e.id));
               if (Array.isArray(json.keywords) && json.keywords.length > 0) setKeywords(json.keywords.filter((k) => k && k.id));
               if (json.labels && Array.isArray(json.labels.levels) && json.labels.levels.length === 5) {
                 const lv = { levels: json.labels.levels.map((x) => String(x)), branches: json.labels.branches || {}, familyName: json.labels.familyName || "" };
@@ -2321,7 +2320,7 @@ function App() {
             if (list.length > 0) {
               if (!alive) return;
               setPeople(list);
-              setEvents(mergeLocalEvents(json.events));
+              setEvents((Array.isArray(json.events) ? json.events : []).filter((e) => e && e.id));
               if (Array.isArray(json.keywords) && json.keywords.length > 0) setKeywords(json.keywords.filter((k) => k && k.id));
               if (json.labels && Array.isArray(json.labels.levels) && json.labels.levels.length === 5) {
                 const lv = { levels: json.labels.levels.map((x) => String(x)), branches: json.labels.branches || {}, familyName: json.labels.familyName || "" };
@@ -3112,7 +3111,6 @@ function App() {
   };
   const reloadPeople = async () => { /* Không đọc lại dữ liệu cũ: chỉ dulieu.json hoặc bản mẫu. */ };
   const enterMember = () => {
-    window.__gpEnteredAt = Date.now();
     setMode("member");
     resetViewState();
     setScreen("app");
@@ -3137,7 +3135,6 @@ function App() {
       setPasswordError("Mật khẩu quản phả chưa đúng.");
       return;
     }
-    window.__gpEnteredAt = Date.now();
     setMode("admin");
     resetViewState();
     void reloadPeople();
@@ -3290,7 +3287,6 @@ function App() {
   };
 
   const exitToChoose = () => {
-    if (Date.now() - (window.__gpEnteredAt || 0) < 1000) return;
     resetViewState();
     setPassword("");
     setPasswordError("");
@@ -3331,7 +3327,7 @@ function App() {
      Vai trò và trạng thái phiên không lưu vào localStorage, sessionStorage
      hay records; chỉ dữ liệu gia phả và tên dòng họ được lưu bền. */
   useEffect(() => {
-    const onPageShow = (e) => { if (e.persisted) resetSession(); };
+    const onPageShow = () => resetSession();
     const onPageHide = () => resetSession();
     const onVisibilityChange = () => {
       if (document.visibilityState === "hidden") resetSession();
@@ -3525,6 +3521,7 @@ function App() {
             , message
           )
         )
+
 
 
         , searchOpen && (
@@ -3888,21 +3885,6 @@ function App() {
    Sự kiện tự sinh (sinh/mất) không lưu, sinh từ hồ sơ người. */
 const COL_EVENTS = "gia_pha_su_kien";
 const COL_KEYWORDS = "gia_pha_tu_dien";
-function mergeLocalEvents(fileEvents) {
-  const byId = new Map();
-  (Array.isArray(fileEvents) ? fileEvents : []).forEach((e) => { if (e && e.id) byId.set(e.id, e); });
-  try {
-    const cache = JSON.parse(localStorage.getItem("gia_pha_dulieu_cache") || "null");
-    const cached = cache && cache.text ? (JSON.parse(cache.text).events || []) : [];
-    cached.forEach((e) => { if (e && e.id) byId.set(e.id, e); });
-  } catch (e) {}
-  try {
-    const db = JSON.parse(localStorage.getItem("gia_pha_timeline_db_v1") || "null");
-    const recs = db && Array.isArray(db[COL_EVENTS]) ? db[COL_EVENTS] : [];
-    recs.forEach((r) => { const e = r && r.value; if (e && e.id) byId.set(e.id, { ...e, recordId: String(r.id) }); });
-  } catch (e) {}
-  return [...byId.values()];
-}
 function seedKeywords() {
   const rows = [
     ["Đời sống", null, ""], ["sinh", "Đời sống", "ra đời,chào đời"], ["mất", "Đời sống", "qua đời,tạ thế"],
@@ -5157,12 +5139,12 @@ function computeBranch(people, a, b) {
 function buildLookupOptions(
   people, context, selected,
 ) {
-  const five = (p) => { const rep = repOfPerson(people, p); return {
+  const five = (p) => ({
     key: `five-${p.id}`,
-    label: `Xem liên quan 5 đời của ${rep ? coupleLabel(people, rep) : p.name}`,
+    label: (() => { const rep = repOfPerson(people, p); return `Xem liên quan 5 đời của ${rep ? coupleLabel(people, rep) : p.name}`; })(),
     next: { kind: "five", personId: p.id },
-  }; };
-  const subtree = (p) => { const rep = repOfPerson(people, p); if (!rep) return null; return { key: `subtree-${rep.id}`, label: `Xem toàn bộ nhánh của ${coupleLabel(people, rep)}`, next: { kind: "subtree", personId: p.id } }; };
+  });
+  const subtree = (p) => { const rep = repOfPerson(people, p); if (!rep) return null; const extra = rep.id !== p.id ? (kindOf(p) === "spouse" ? ` (${p.gender === "nu" ? "vợ" : "chồng"} là ${p.name})` : ` (con riêng ${p.name})`) : ""; return { key: `subtree-${rep.id}`, label: `Xem toàn bộ nhánh của ${rep.name}${extra}`, next: { kind: "subtree", personId: p.id } }; };
   const branch = (p, q) => {
     if (p.id === q.id) return null;
     const repP = repOfPerson(people, p);
@@ -6262,7 +6244,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(
   var done=false,finish=function(){if(done)return;done=true;ov.style.display='none';
    if(publicNotice){window.__gpNotices=window.__gpNotices||[];window.__gpNotices.unshift({sender:sender,text:text,sent:new Date().toISOString()});
     if(window.__gpNoticeRender)window.__gpNoticeRender();
-    if(window.__gpNoticeRefresh){setTimeout(window.__gpNoticeRefresh,2000);setTimeout(window.__gpNoticeRefresh,5000);}}
+    if(window.__gpNoticeRefresh){setTimeout(window.__gpNoticeRefresh,2500);}}
    alert(publicNotice?'Đã đăng thông báo cho cả họ xem.':'Đã gửi riêng cho quản phả, cảm ơn anh/chị.');};
   ov.querySelector('#sgFr').onload=finish;ov.querySelector('#sgF').submit();setTimeout(finish,3000);
  }
@@ -6279,9 +6261,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(
 
 
 window.__viewProposals=function(){};
-</script>
-
-<script>
+</script><script>
 /* ===== Nút Thông báo (x-y giỗ): x thông báo công khai, y giỗ 7 ngày tới ===== */
 (function(){
  var NOTICE_API_URL="https://script.google.com/macros/s/AKfycbyja7aFfClNDYAGkX-OHlfvDLkfvxg9hONhWNIZlnNz1HSWmHZOYq0BdAFUxPt4Xc2dEg/exec"; /* Dán URL Apps Script /exec vào đây sau khi triển khai */
@@ -6301,7 +6281,7 @@ window.__viewProposals=function(){};
   +'<div style="font-size:13.5px;color:#5b6b5f;margin-bottom:8px">Thông báo tồn tại không quá 30 ngày và người Quản phả sẽ xóa nếu thông báo không phù hợp. Nhấn lại vào nút Thông báo để đóng</div>'
   +'<div id="gpNoticeBody" style="font-size:15.5px;line-height:1.6"></div></section>';
  var placed=false,tries=0,open=false;
- window.__gpNoticeToggle=function(){open=!open;if(open&&window.__gpNoticeRefresh)window.__gpNoticeRefresh();wrap.querySelector("#gpNoticePanel").style.display=open?"block":"none";};
+ window.__gpNoticeToggle=function(){open=!open;wrap.querySelector("#gpNoticePanel").style.display=open?"block":"none";};
  function place(){if(!document.contains(wrap))document.body.appendChild(wrap);render();}
  function gioAll(){var people=window.__gpPeople||[];var t=new Date();var today=jd(t.getDate(),t.getMonth()+1,t.getFullYear());
   var m1=t.getMonth()+1,y1=t.getFullYear(),m2=m1===12?1:m1+1,y2=m1===12?y1+1:y1;
