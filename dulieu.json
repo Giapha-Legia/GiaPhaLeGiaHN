@@ -347,7 +347,7 @@
       "name": "Đoàn .... Thành",
       "gender": "nam",
       "birth": 1940,
-      "death": 2020,
+      "gioAm": "12/3",
       "spouseOfId": "P0010",
       "spouseOrder": 1
     },
@@ -652,9 +652,9 @@
       "id": "P0088",
       "name": "Bé ....",
       "gender": "nam",
-      "birthOrder": 2,
       "bloodParentId": "P0058",
-      "otherParentId": "P0065"
+      "otherParentId": "P0065",
+      "birthOrder": 2
     }
   ],
   "events": [
