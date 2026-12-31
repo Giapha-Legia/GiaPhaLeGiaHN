@@ -546,6 +546,7 @@
       "id": "P0075",
       "name": "Nguyễn Hải Dương",
       "gender": "nam",
+      "note": "Tên thường gọi: Muối",
       "bloodParentId": "P0041",
       "otherParentId": "P0042",
       "birthOrder": 2
@@ -575,6 +576,75 @@
       "bloodParentId": "P0001",
       "otherParentId": "P0002",
       "birthOrder": 9
+    },
+    {
+      "id": "P0079",
+      "name": "Các con",
+      "gender": "nam",
+      "bloodParentId": "P0072",
+      "otherParentId": "P0080",
+      "birthOrder": 1
+    },
+    {
+      "id": "P0080",
+      "name": "Chồng Trang",
+      "gender": "nu",
+      "spouseOfId": "P0072",
+      "spouseOrder": 1
+    },
+    {
+      "id": "P0081",
+      "name": "Vợ Quang",
+      "gender": "nu",
+      "spouseOfId": "P0073",
+      "spouseOrder": 1
+    },
+    {
+      "id": "P0082",
+      "name": "Các con",
+      "gender": "nam",
+      "bloodParentId": "P0073",
+      "otherParentId": "P0081",
+      "birthOrder": 1
+    },
+    {
+      "id": "P0083",
+      "name": "Con chồng trước",
+      "gender": "nam",
+      "bloodParentId": "P0068",
+      "otherParentId": "P0084",
+      "birthOrder": 1
+    },
+    {
+      "id": "P0084",
+      "name": "Chồng trước",
+      "gender": "nu",
+      "spouseOfId": "P0068",
+      "spouseOrder": 1
+    },
+    {
+      "id": "P0085",
+      "name": "Chồng sau",
+      "gender": "nu",
+      "spouseOfId": "P0068",
+      "spouseOrder": 2
+    },
+    {
+      "id": "P0086",
+      "name": "Con chồng sau",
+      "gender": "nam",
+      "bloodParentId": "P0068",
+      "otherParentId": "P0085",
+      "birthOrder": 2
+    },
+    {
+      "id": "P0087",
+      "name": "Con",
+      "gender": "nam",
+      "bloodParentId": "P0074",
+      "otherParentId": "P0076",
+      "birthOrder": 1,
+      "birth": 2026
     }
   ],
   "events": [
