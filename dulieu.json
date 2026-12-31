@@ -145,7 +145,7 @@
     },
     {
       "id": "P0021",
-      "name": "Lê .... Vân",
+      "name": "Lê ....... Vân",
       "gender": "nu",
       "birth": 1974,
       "bloodParentId": "P0008",
@@ -239,7 +239,7 @@
     },
     {
       "id": "P0037",
-      "name": "Nguyễn Thị Hồng",
+      "name": "..........Hồng",
       "gender": "nu",
       "birth": 1962,
       "spouseOfId": "P0036",
@@ -266,7 +266,7 @@
     },
     {
       "id": "P0040",
-      "name": "Lê Thị Mỹ Hạnh",
+      "name": "........... Hạnh",
       "gender": "nu",
       "birth": 1960,
       "spouseOfId": "P0039",
@@ -291,7 +291,7 @@
     },
     {
       "id": "P0043",
-      "name": "Nguyễn Thị Xuân",
+      "name": "........... Xuân",
       "gender": "nu",
       "birth": 1959,
       "spouseOfId": "P0038",
@@ -337,6 +337,7 @@
       "id": "P0048",
       "name": "\"Chồng Vân\"",
       "gender": "nam",
+      "birth": 1968,
       "death": 2020,
       "spouseOfId": "P0021",
       "spouseOrder": 1
@@ -427,7 +428,7 @@
     },
     {
       "id": "P0061",
-      "name": "Lê ......",
+      "name": "Lê ......(Khoai)",
       "gender": "nam",
       "note": "Tên thường gọi: Khoai",
       "bloodParentId": "P0056",
@@ -646,6 +647,14 @@
       "bloodParentId": "P0074",
       "otherParentId": "P0076",
       "birthOrder": 1
+    },
+    {
+      "id": "P0088",
+      "name": "Bé ....",
+      "gender": "nam",
+      "birthOrder": 2,
+      "bloodParentId": "P0058",
+      "otherParentId": "P0065"
     }
   ],
   "events": [
