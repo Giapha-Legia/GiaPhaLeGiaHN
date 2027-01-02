@@ -3500,11 +3500,13 @@ function App() {
             onSave: (name) => void saveFamilyName(name),} )
         )
 
-        , React.createElement('p', { className: "mt-2 text-[15px] font-medium leading-relaxed"   ,}, "Khi nhấn vào một người, phía dưới sẽ hiển thị thông tin chi tiết của người đó"
+        , React.createElement('p', { className: "mt-2 text-[15px] font-medium leading-relaxed"   ,}, "Khi nhấn vào một người, phía dưới sẽ hiển thị thông tin chi tiết của người đó."
 
         )
-        , React.createElement('p', { className: "mt-1 text-[15px] font-medium leading-relaxed"   ,}, "Chọn 1 người để xem 5 đời, chọn 2 người để xem nhánh giữa hai người. Nhấn nút Tìm kiếm để hiển thị kết quả"
+        , React.createElement('p', { className: "mt-1 text-[15px] font-medium leading-relaxed"   ,}, "Chọn 1 người để xem 5 đời hoặc Nhánh từ người này; chọn 2 người để xem nhánh liên quan giữa hai người."
 
+        )
+        , React.createElement('p', { className: "mt-1 text-[15px] font-medium leading-relaxed"   ,}, "Nhấn nút Tìm kiếm để hiển thị kết quả"
         )
         , selected.length === 1 && (
           React.createElement('p', { 'aria-live': "polite", className: "mt-1 text-[15px] leading-relaxed"  ,}, "Đã chọn "
@@ -3545,7 +3547,7 @@ function App() {
         /* Tìm kiếm */
         , React.createElement('section', { className: "mt-4 rounded-2xl border border-[var(--line)] bg-white p-4"     ,}
           , React.createElement('h2', { className: "flex items-center gap-2 text-base font-bold text-[var(--green-dark)]"     ,}
-            , React.createElement(Search, { size: 19,} ), " Tìm theo tên hoặc ghi chú"
+            , React.createElement(Search, { size: 19,} ), " Tìm theo tên hoặc bất cứ từ nào có liên quan."
           )
           , React.createElement('input', { ref: searchInputRef, 'aria-label': "Tìm theo tên"  , value: searchQ,
             onChange: (e) => setSearchQ(e.target.value),
