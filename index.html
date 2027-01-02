@@ -3176,8 +3176,17 @@ function computeStats(people, filter){
   const year=new Date().getFullYear();
   const living=shown.filter(p=>!p.death && !p.gioAm && p.birth).sort((a,b)=>a.birth-b.birth);
   const oldest=living[0]||null;
-  return {ho:ho.length, nam:ho.filter(p=>p.gender==="nam").length, nu:ho.filter(p=>p.gender==="nu").length,
-    total:shown.length, gens, oldest: oldest?{name:oldest.name, age:year-oldest.birth}:null};
+  const level=(arr)=>{
+    const dead=arr.filter(p=>p.death||p.gioAm);
+    const alive=arr.filter(p=>!p.death&&!p.gioAm);
+    const nam=arr.filter(p=>p.gender==="nam").length, nu=arr.filter(p=>p.gender==="nu").length;
+    return {total:arr.length, nam, nu,
+      conSong:alive.length, conSongNam:alive.filter(p=>p.gender==="nam").length,
+      conSongNu:alive.filter(p=>p.gender==="nu").length,
+      daMat:dead.length};
+  };
+  return {trongHo:level(ho), caDauRe:level(shown), gens,
+    oldest: oldest?{name:oldest.name, age:year-oldest.birth}:null};
 }
 
 function TreeDiagram(props
@@ -3553,8 +3562,8 @@ function TreeDiagram(props
           , props.fiveControls && React.createElement('span', { style: { flexBasis: "100%", fontSize: "14.5px", color: "var(--muted)", fontWeight: 600 } }, props.fiveControls.note)
                     , React.createElement('button', { type: "button", onClick: () => setStatsOpen((v) => !v), style: { minHeight: "48px", padding: "8px 14px", borderRadius: "8px", border: "2px solid var(--green)", background: statsOpen ? "var(--green)" : "#fff", color: statsOpen ? "#fff" : "var(--green-dark)", fontWeight: 800, fontSize: "15px", cursor: "pointer" } }, "📊 Thống kê")
           , statsOpen && (() => { const st = computeStats(people, props.filter); return React.createElement('div', { style: { flexBasis: "100%", fontSize: "15.5px", lineHeight: 1.6, background: "#fff", border: "1px solid var(--line)", borderRadius: "8px", padding: "10px 12px" } },
-            React.createElement('div', null, "Tổng số trong họ: " + st.ho + " người, " + st.nam + " nam - " + st.nu + " nữ"),
-            React.createElement('div', null, "Tổng số tính cả dâu/rể: " + st.total + " người"),
+            React.createElement('div', null, "Tổng số trong họ: " + st.trongHo.total + " người, có " + st.trongHo.nam + " nam, " + st.trongHo.nu + " nữ. Trong đó còn sống " + st.trongHo.conSong + " người, có " + st.trongHo.conSongNam + " nam, " + st.trongHo.conSongNu + " nữ. Đã mất " + st.trongHo.daMat + " người."),
+            React.createElement('div', null, "Tổng số cả dâu/rể: " + st.caDauRe.total + " người, có " + st.caDauRe.nam + " nam, " + st.caDauRe.nu + " nữ. Trong đó còn sống " + st.caDauRe.conSong + " người, có " + st.caDauRe.conSongNam + " nam, " + st.caDauRe.conSongNu + " nữ. Đã mất " + st.caDauRe.daMat + " người."),
             React.createElement('div', null, "Số đời: " + st.gens),
             React.createElement('div', null, st.oldest ? "Cao tuổi nhất còn sống: " + st.oldest.name + ", khoảng " + st.oldest.age + " tuổi" : "Cao tuổi nhất còn sống: chưa rõ")); })()
           , props.onExportPng && React.createElement('button', { type: "button", onClick: () => props.onExportPng(),
