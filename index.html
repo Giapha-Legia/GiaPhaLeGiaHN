@@ -1624,56 +1624,6 @@ const DEFAULT_LABELS = {
 };
 const LEVEL_KEYS = ["B+2", "B+1", "B0", "B-1", "B-2"];
 
-/* Dữ liệu mẫu hư cấu: 1 họ, 7 đời, 33 người.
-   Có hai vợ (A/B): vợ A (Lê Thị Hoa) đã ly hôn, vợ B (Phạm Thị Mai) có 2 con riêng, 1 con nuôi.
-   Bà Đỗ Thị Hương cũng có 1 con riêng là Đỗ Thanh Hằng. */
-function samplePeople() {
-  const P = (p) => p;
-  return [
-    P({ id: "P0001", name: "Nguyễn Văn Phúc", gender: "nam", birth: 1870, death: 1945, gioAm: "12/3" }),
-    P({ id: "P0002", name: "Trần Thị Lan", gender: "nu", birth: 1873, death: 1950, gioAm: "4/8", spouseOfId: "P0001", spouseOrder: 1 }),
-    // Đời 2
-    P({ id: "P0003", name: "Nguyễn Văn Thành", gender: "nam", birth: 1900, death: 1973, gioAm: "21/1", bloodParentId: "P0001", otherParentId: "P0002", birthOrder: 1 }),
-    P({ id: "P0004", name: "Lê Thị Hoa", gender: "nu", birth: 1903, death: 1965, gioAm: "9/6", spouseOfId: "P0003", spouseOrder: 1, divorced: true }),
-    P({ id: "P0005", name: "Phạm Thị Mai", gender: "nu", birth: 1910, spouseOfId: "P0003", spouseOrder: 2, note: "Vợ thứ hai; có hai con riêng là Phạm Ngọc Trâm và Phạm Văn Sơn." }),
-    P({ id: "P0006", name: "Nguyễn Văn Minh", gender: "nam", birth: 1903, bloodParentId: "P0001", otherParentId: "P0002", birthOrder: 2 }),
-    P({ id: "P0007", name: "Trần Thị Sen", gender: "nu", birth: 1905, spouseOfId: "P0006", spouseOrder: 1 }),
-    // Đời 3 — con của vợ A và vợ B của bác cả
-    P({ id: "P0008", name: "Nguyễn Văn Dũng", gender: "nam", birth: 1925, bloodParentId: "P0003", otherParentId: "P0004", birthOrder: 1 }),
-    P({ id: "P0009", name: "Đỗ Thị Hương", gender: "nu", birth: 1927, spouseOfId: "P0008", spouseOrder: 1 }),
-    P({ id: "P0010", name: "Nguyễn Thị Thu", gender: "nu", birth: 1928, bloodParentId: "P0003", otherParentId: "P0004", birthOrder: 2 }),
-    P({ id: "P0011", name: "Nguyễn Văn Khánh", gender: "nam", birth: 1935, bloodParentId: "P0003", otherParentId: "P0005", birthOrder: 3 }),
-    P({ id: "P0012", name: "Bùi Thị Thảo", gender: "nu", birth: 1937, spouseOfId: "P0011", spouseOrder: 1 }),
-    P({ id: "P0013", name: "Nguyễn Thị Ngọc", gender: "nu", birth: 1938, bloodParentId: "P0003", otherParentId: "P0005", birthOrder: 4 }),
-    // Đời 3 — chi cha, có con nuôi
-    P({ id: "P0014", name: "Nguyễn Văn Tuấn", gender: "nam", birth: 1930, bloodParentId: "P0006", otherParentId: "P0007", birthOrder: 1 }),
-    P({ id: "P0015", name: "Ngô Thị Hà", gender: "nu", birth: 1932, spouseOfId: "P0014", spouseOrder: 1 }),
-    P({ id: "P0016", name: "Nguyễn Thị Hằng", gender: "nu", birth: 1933, bloodParentId: "P0006", otherParentId: "P0007", birthOrder: 2 }),
-    P({ id: "P0017", name: "Nguyễn Văn Thiện", gender: "nam", birth: 1941, bloodParentId: "P0006", otherParentId: "P0007", birthOrder: 3, adopted: true, note: "Con nuôi từ nhỏ, như con đẻ trong cây." }),
-    // Con riêng của vợ B — không mã huyết thống
-    P({ id: "P0018", name: "Phạm Ngọc Trâm", gender: "nu", birth: 1933, stepParentId: "P0005", note: "Con riêng của bà Mai, sống cùng gia đình." }),
-    // Đời 4
-    P({ id: "P0019", name: "Nguyễn Văn An", gender: "nam", birth: 1953, bloodParentId: "P0008", otherParentId: "P0009", birthOrder: 1 }),
-    P({ id: "P0020", name: "Trần Thị My", gender: "nu", birth: 1955, spouseOfId: "P0019", spouseOrder: 1 }),
-    P({ id: "P0021", name: "Nguyễn Thị Bình", gender: "nu", birth: 1956, bloodParentId: "P0008", otherParentId: "P0009", birthOrder: 2 }),
-    P({ id: "P0022", name: "Nguyễn Văn Bảo", gender: "nam", birth: 1963, bloodParentId: "P0011", otherParentId: "P0012", birthOrder: 1 }),
-    P({ id: "P0023", name: "Nguyễn Văn Đức Anh", gender: "nam", birth: 1957, bloodParentId: "P0014", otherParentId: "P0015", birthOrder: 1 }),
-    P({ id: "P0024", name: "Lê Thị Khánh Linh", gender: "nu", birth: 1958, spouseOfId: "P0023", spouseOrder: 1 }),
-    P({ id: "P0025", name: "Nguyễn Thị Mai Anh", gender: "nu", birth: 1960, bloodParentId: "P0014", otherParentId: "P0015", birthOrder: 2 }),
-    // Đời 5
-    P({ id: "P0026", name: "Nguyễn Văn Gia Bảo", gender: "nam", birth: 1978, bloodParentId: "P0019", otherParentId: "P0020", birthOrder: 1 }),
-    P({ id: "P0027", name: "Nguyễn Văn Minh Khôi", gender: "nam", birth: 1979, bloodParentId: "P0023", otherParentId: "P0024", birthOrder: 1 }),
-    // Con riêng thứ hai của vợ B — cùng một ô con riêng với Phạm Ngọc Trâm
-    P({ id: "P0028", name: "Phạm Văn Sơn", gender: "nam", birth: 1936, stepParentId: "P0005", note: "Con riêng của bà Mai, sống cùng gia đình." }),
-    // Đời 6–7 nối tiếp nhánh trẻ nhất (Gia Bảo, đời 5)
-    P({ id: "P0029", name: "Vũ Thị An Nhiên", gender: "nu", spouseOfId: "P0026", spouseOrder: 1 }),
-    P({ id: "P0030", name: "Nguyễn Văn Gia Huy", gender: "nam", bloodParentId: "P0026", otherParentId: "P0029", birthOrder: 1 }),
-    P({ id: "P0031", name: "Trần Thị Khánh An", gender: "nu", spouseOfId: "P0030", spouseOrder: 1 }),
-    P({ id: "P0032", name: "Nguyễn Thị Gia Hân", gender: "nu", bloodParentId: "P0030", otherParentId: "P0031", birthOrder: 1 }),
-    // Con riêng của bà Đỗ Thị Hương (P0009) — không mã huyết thống
-    P({ id: "P0033", name: "Đỗ Thanh Hằng", gender: "nu", birth: 1995, stepParentId: "P0009", note: "Con riêng của bà Hương, sống cùng gia đình." }),
-  ];
-}
 
 /* ================= Quan hệ & mã cây sinh khi hiển thị ================= */
 
@@ -1845,41 +1795,11 @@ function nextInternalId(people) {
 const COL_PEOPLE = "gia_pha_nguoi";
 const COL_LABELS = "gia_pha_dinh_danh";
 
-async function api(action, args) {
-  const key="gia_pha_timeline_db_v1"; let db={};
-  try{db=JSON.parse(localStorage.getItem(key)||"{}")}catch (e2){db={}}
-  const col=String((args ).collection||"items");
-  if(!Array.isArray(db[col]))db[col]=[];
-  const save=()=>localStorage.setItem(key,JSON.stringify(db));
-  if(action==="records.list")return{records:db[col]};
-  if(action==="records.create"){const id="r"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);db[col].push({id,value:(args ).value,created_at:new Date().toISOString()});save();return{id}}
-  if(action==="records.replace"){const i=db[col].findIndex((r)=>String(r.id)===String((args ).id));if(i>=0)db[col][i].value=(args ).value;else db[col].push({id:(args ).id,value:(args ).value,created_at:new Date().toISOString()});save();return{ok:true}}
-  if(action==="records.delete"){db[col]=db[col].filter((r)=>String(r.id)!==String((args ).id));save();return{ok:true}}
-  throw new Error("Hành động không hỗ trợ: "+action);
-}
 function personValue(p) {
   const rest = { ...(p ) };
   delete rest.recordId;
   delete rest.dauNhanh; // trường cũ: bỏ qua, không lưu lại, không hiển thị
   return rest;
-}
-function hashStr(s) {
-  let h = 0;
-  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
-  return Math.abs(h).toString(36);
-}
-async function createPersonRecord(p) {
-  const value = personValue(p);
-  const created = await api("records.create", {
-    collection: COL_PEOPLE,
-    value,
-    idempotency_key: `gp-${p.id}-${hashStr(JSON.stringify(value))}`,
-  });
-  return { ...p, recordId: _optionalChain([created, 'optionalAccess', _47 => _47.id]) ? String(created.id) : p.recordId };
-}
-async function replacePersonRecord(p) {
-  await api("records.replace", { collection: COL_PEOPLE, id: p.recordId, value: personValue(p) });
-  return p;
 }
 function sanitizePerson(v) {
   if (!v || typeof v.id !== "string" || typeof v.name !== "string") return null;
@@ -1898,197 +1818,6 @@ function sanitizePerson(v) {
     stepParentId: str(v.stepParentId),
   };
 }
-
-/* ================= Kiểm tra dữ liệu ================= */
-
-function validatePerson(draft, people) {
-  const errs = [];
-  const m = mapOf(people);
-  if (!draft.name.trim()) errs.push("Chưa nhập họ tên.");
-  if (draft.birth && draft.death && draft.death < draft.birth) errs.push("Năm mất trước năm sinh.");
-  if (draft.gioAm && !/^\d{1,2}\/\d{1,2}$/.test(draft.gioAm.trim())) errs.push("Ngày giỗ âm lịch viết dạng ngày/tháng, ví dụ 12/3.");
-  const kind = kindOf(draft);
-  if (kind === "blood") {
-    if (draft.bloodParentId) {
-      const parent = m.get(draft.bloodParentId);
-      if (!parent || kindOf(parent) !== "blood") errs.push("Cha/mẹ huyết thống phải là người trong họ.");
-      if (draft.bloodParentId === draft.id || isDescendant(people, draft.bloodParentId, draft.id))
-        errs.push("Vòng lặp quan hệ: cha/mẹ huyết thống không thể là chính người này hoặc con cháu của người này.");
-      if (!draft.birthOrder || draft.birthOrder < 1) errs.push("Chưa nhập thứ tự sinh (từ 1).");
-      const dup = childrenOf(people, draft.bloodParentId).find(
-        (c) => c.id !== draft.id && c.birthOrder === draft.birthOrder
-          && (c.otherParentId || "") === (draft.otherParentId || ""),
-      );
-      if (dup) errs.push(`Trùng thứ tự sinh ${draft.birthOrder} với ${codeName(people, dup)} (cùng một bà mẹ).`);
-      if (draft.otherParentId) {
-        const other = m.get(draft.otherParentId);
-        if (!other || other.spouseOfId !== draft.bloodParentId)
-          errs.push("Cha/mẹ còn lại phải là vợ/chồng của người huyết thống.");
-      }
-    } else if (draft.siblingOfId) {
-      const sib = m.get(draft.siblingOfId);
-      if (!sib || kindOf(sib) !== "blood" || sib.id === draft.id)
-        errs.push("Anh/chị/em liên kết phải là một người trong họ khác.");
-      else if (sib.bloodParentId)
-        errs.push("Người anh/chị/em liên kết đã có cha mẹ huyết thống; người mới phải dùng chung cha mẹ đó.");
-      else if (draft.birthOrder) {
-        const dup = siblingGroup(people, sib).find(
-          (x) => x.id !== draft.id && x.birthOrder === draft.birthOrder,
-        );
-        if (dup) errs.push(`Trùng thứ tự sinh ${draft.birthOrder} với ${dup.name}.`);
-      }
-    }
-  }
-  if (kind === "spouse") {
-    const partner = m.get(draft.spouseOfId);
-    if (!partner || kindOf(partner) !== "blood") errs.push("Vợ/chồng phải liên kết với một người trong họ.");
-    if (!draft.spouseOrder) errs.push("Chưa chọn thứ tự vợ/chồng A/B/C.");
-    const dup = spousesOf(people, draft.spouseOfId).find(
-      (s) => s.id !== draft.id && s.spouseOrder === draft.spouseOrder,
-    );
-    if (dup) errs.push(`Đã có ${spouseRole(people, dup)} là ${dup.name}; chọn thứ tự khác.`);
-  }
-  if (kind === "step") {
-    const sp = m.get(draft.stepParentId);
-    if (!sp || kindOf(sp) !== "spouse") errs.push("Con riêng phải liên kết tới hồ sơ vợ/chồng.");
-  }
-  return errs;
-}
-function validateDataset(people) {
-  const errs = [];
-  const ids = new Set();
-  for (const p of people) {
-    if (ids.has(p.id)) errs.push(`Trùng mã nội bộ ${p.id}.`);
-    ids.add(p.id);
-  }
-  for (const p of people) errs.push(...validatePerson(p, people).map((e) => `${p.id} ${p.name}: ${e}`));
-  return [...new Set(errs)].slice(0, 30);
-}
-
-/* ================= CSV (tương đương Excel) ================= */
-
-function csvCell(v) {
-  const s = v === undefined || v === null ? "" : String(v);
-  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-}
-const csvRow = (cells) => cells.map(csvCell).join(",");
-
-function buildCsv(people, labels) {
-  const blood = people.filter((p) => kindOf(p) === "blood");
-  const spouses = people.filter((p) => kindOf(p) === "spouse");
-  const steps = people.filter((p) => kindOf(p) === "step");
-  const lines = ["# GIA_PHA_CSV_V1 - mo bang Excel, moi muc tuong duong mot sheet"];
-  lines.push("[huyet_thong]");
-  lines.push(csvRow(["ma_noi_bo", "ho_ten", "gioi_tinh", "nam_sinh", "nam_mat", "gio_am_lich", "ma_cha_me_huyet_thong", "ma_cha_me_con_lai", "thu_tu_sinh", "con_nuoi", "ma_anh_chi_em", "ghi_chu", "ma_cay"]));
-  for (const p of blood) lines.push(csvRow([p.id, p.name, p.gender, p.birth, p.death, p.gioAm, p.bloodParentId, p.otherParentId, p.birthOrder, p.adopted ? "co" : "", p.siblingOfId, p.note, treeCode(people, p)]));
-  lines.push("[hon_nhan]");
-  lines.push(csvRow(["ma_noi_bo", "ho_ten", "gioi_tinh", "nam_sinh", "nam_mat", "gio_am_lich", "ma_nguoi_trong_ho", "thu_tu_vo_chong", "ly_hon", "ghi_chu", "ma_cay"]));
-  for (const p of spouses) lines.push(csvRow([p.id, p.name, p.gender, p.birth, p.death, p.gioAm, p.spouseOfId, LETTERS[(_nullishCoalesce(p.spouseOrder, () => ( 1))) - 1], p.divorced ? "co" : "", p.note, treeCode(people, p)]));
-  lines.push("[con_rieng]");
-  lines.push(csvRow(["ma_noi_bo", "ho_ten", "gioi_tinh", "nam_sinh", "nam_mat", "gio_am_lich", "ma_vo_chong_lien_ket", "ghi_chu", "ma_cay"]));
-  for (const p of steps) lines.push(csvRow([p.id, p.name, p.gender, p.birth, p.death, p.gioAm, p.stepParentId, p.note, ""]));
-  lines.push("[ghi_chu]");
-  lines.push(csvRow(["ma_noi_bo", "ho_ten", "ghi_chu"]));
-  for (const p of people.filter((x) => x.note)) lines.push(csvRow([p.id, p.name, p.note]));
-  lines.push("[bang_dinh_danh]");
-  lines.push(csvRow(["loai", "ma", "ten"]));
-  LEVEL_KEYS.forEach((k, i) => lines.push(csvRow(["bac", k, labels.levels[i]])));
-  for (const [id, name] of Object.entries(labels.branches)) lines.push(csvRow(["chi_phai", id, name]));
-  lines.push(csvRow(["dong_ho", "", _nullishCoalesce(labels.familyName, () => ( ""))]));
-  return "﻿" + lines.join("\r\n");
-}
-
-function parseCsvRows(text) {
-  const rows = [];
-  let row = [], cell = "", inQ = false;
-  const src = text.replace(/^﻿/, "");
-  for (let i = 0; i < src.length; i++) {
-    const ch = src[i];
-    if (inQ) {
-      if (ch === '"' && src[i + 1] === '"') { cell += '"'; i++; }
-      else if (ch === '"') inQ = false;
-      else cell += ch;
-    } else if (ch === '"') inQ = true;
-    else if (ch === ",") { row.push(cell); cell = ""; }
-    else if (ch === "\n" || ch === "\r") {
-      if (ch === "\r" && src[i + 1] === "\n") i++;
-      row.push(cell); cell = "";
-      if (row.some((c) => c.trim() !== "")) rows.push(row);
-      row = [];
-    } else cell += ch;
-  }
-  row.push(cell);
-  if (row.some((c) => c.trim() !== "")) rows.push(row);
-  return rows;
-}
-
-function parseCsvDataset(text) {
-  const rows = parseCsvRows(text);
-  const sections = new Map();
-  let current = null;
-  let header = [];
-  for (const row of rows) {
-    const first = (_nullishCoalesce(row[0], () => ( ""))).trim();
-    if (first.startsWith("#")) continue;
-    if (first.startsWith("[") && first.endsWith("]")) {
-      current = first.slice(1, -1);
-      header = [];
-      if (!sections.has(current)) sections.set(current, []);
-      continue;
-    }
-    if (!current) continue;
-    if (header.length === 0) { header = row.map((c) => c.trim()); continue; }
-    const obj = {};
-    header.forEach((h, i) => { obj[h] = (_nullishCoalesce(row[i], () => ( ""))).trim(); });
-    sections.get(current).push(obj);
-  }
-  const num = (s) => {
-    const n = Number(s);
-    return s && Number.isFinite(n) ? n : undefined;
-  };
-  const base = (r) => ({
-    id: r.ma_noi_bo, name: r.ho_ten, gender: r.gioi_tinh === "nu" ? "nu" : "nam",
-    birth: num(r.nam_sinh), death: num(r.nam_mat), gioAm: r.gio_am_lich || undefined,
-    note: r.ghi_chu || undefined,
-  });
-  const people = [];
-  for (const r of _nullishCoalesce(sections.get("huyet_thong"), () => ( []))) {
-    people.push({
-      ...base(r),
-      bloodParentId: r.ma_cha_me_huyet_thong || undefined,
-      otherParentId: r.ma_cha_me_con_lai || undefined,
-      birthOrder: num(r.thu_tu_sinh),
-      adopted: normalize(_nullishCoalesce(r.con_nuoi, () => ( ""))) === "co" || undefined,
-      siblingOfId: r.ma_anh_chi_em || undefined,
-    });
-  }
-  for (const r of _nullishCoalesce(sections.get("hon_nhan"), () => ( []))) {
-    const idx = LETTERS.indexOf((_nullishCoalesce(r.thu_tu_vo_chong, () => ( "A"))).trim().toUpperCase());
-    people.push({ ...base(r), spouseOfId: r.ma_nguoi_trong_ho || undefined, spouseOrder: ((idx >= 0 ? idx : 0) + 1) , divorced: normalize(_nullishCoalesce(r.ly_hon, () => ( ""))) === "co" || undefined });
-  }
-  for (const r of _nullishCoalesce(sections.get("con_rieng"), () => ( []))) {
-    people.push({ ...base(r), stepParentId: r.ma_vo_chong_lien_ket || undefined });
-  }
-  const labels = { levels: [...DEFAULT_LABELS.levels], branches: {} };
-  for (const r of _nullishCoalesce(sections.get("bang_dinh_danh"), () => ( []))) {
-    if (r.loai === "bac") {
-      const i = LEVEL_KEYS.indexOf(r.ma);
-      if (i >= 0 && r.ten) labels.levels[i] = r.ten;
-    } else if (r.loai === "chi_phai" && r.ma && r.ten) labels.branches[r.ma] = r.ten;
-    else if (r.loai === "dong_ho") labels.familyName = _nullishCoalesce(r.ten, () => ( ""));
-  }
-  return { people, labels };
-}
-
-function downloadFile(filename, content, type) {
-  const url = URL.createObjectURL(new Blob([content], { type }));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  a.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-const todayStr = () => new Date().toISOString().slice(0, 10);
 
 /* ================= Ô chọn người có tìm kiếm ================= */
 
@@ -2145,32 +1874,6 @@ function PersonPicker(props
   );
 }
 
-/* Ô sửa tên dòng họ trong tiêu đề, chỉ hiện ở chế độ Quản phả. */
-function FamilyNameEditor(props
-
-) {
-  const [draftName, setDraftName] = useState(props.value);
-  useEffect(() => { setDraftName(props.value); }, [props.value]);
-  const dirty = draftName.trim() !== props.value.trim();
-  return (
-    React.createElement('div', { className: "mt-2 flex flex-wrap items-end gap-2 rounded-xl border border-[var(--line)] bg-white px-3 py-2.5"          ,}
-      , React.createElement('label', { className: "min-w-[200px] flex-1" ,}
-        , React.createElement('span', { className: "mb-1 block text-[15px] font-semibold"   ,}, "Tên dòng họ (thay phần ....... trong tiêu đề)"        )
-        , React.createElement('input', { 'aria-label': "Tên dòng họ"  , value: draftName,
-          onChange: (e) => setDraftName(e.target.value),
-          onKeyDown: (e) => { if (e.key === "Enter" && dirty) props.onSave(draftName); },
-          placeholder: "Ví dụ: Nguyễn Văn"   ,
-          className: "min-h-[50px] w-full rounded-lg border border-[var(--line)] bg-white px-3 py-2.5 text-base placeholder:text-[var(--muted)]"         ,} )
-      )
-      , React.createElement('button', { type: "button", disabled: props.busy || !dirty,
-        onClick: () => props.onSave(draftName),
-        className: "inline-flex min-h-[50px] items-center gap-1.5 rounded-lg bg-[var(--green)] px-4 text-base font-bold text-white disabled:opacity-50"          ,}
-        , React.createElement(Save, { size: 18,} ), " Lưu tên dòng họ"
-      )
-    )
-  );
-}
-
 /* ================= App ================= */
 
 /** Sơ đồ đang xem: toàn bộ, 5 đời của một người, hoặc nhánh giữa hai người. */
@@ -2197,17 +1900,12 @@ const emptyParentInput = () => ({ name: "" });
 
 
 function App() {
-  const [people, setPeople] = useState(() => samplePeople());
+  const [people, setPeople] = useState([]);
   const [events, setEvents] = useState([]);
-  const [eventSignal, setEventSignal] = useState(0);
   const [keywords, setKeywords] = useState(() => seedKeywords());
   const [labels, setLabels] = useState(DEFAULT_LABELS);
   const [savedLabels, setSavedLabels] = useState(DEFAULT_LABELS);
   const [status, setStatus] = useState("loading");
-  const [mode, setMode] = useState("member");
-  const [screen, setScreen] = useState("app");
-  const [password, setPassword] = useState("");
-  const [passwordError, setPasswordError] = useState("");
   const [context, setContext] = useState({ kind: "full" });
   const [selectedIds, setSelectedIds] = useState([]);
   const [optionOpen, setOptionOpen] = useState(false);
@@ -2263,127 +1961,49 @@ function App() {
   const infoPerson = infoId ? m.get(infoId) : undefined;
   const detailRef = useRef(null);
 
-  /* Nạp dữ liệu đã lưu; chưa có thì dùng dữ liệu mẫu để thử ngay. */
+  /* Ưu tiên dulieu.json cùng thư mục (bản chính thức trên mạng).
+     Mở file trên máy thì trình duyệt chặn fetch file bên cạnh dù cùng thư mục,
+     khi đó dùng dulieu.js đã nạp sẵn ở đầu trang. Không dùng dữ liệu mẫu
+     hay dữ liệu lưu cũ trong trình duyệt. */
   useEffect(() => {
     let alive = true;
+    const applyJson = (json) => {
+      const list = (Array.isArray(json.people) ? json.people : []).map(sanitizePerson).filter(Boolean);
+      if (list.length === 0) return false;
+      if (!alive) return true;
+      setPeople(list);
+      setEvents((Array.isArray(json.events) ? json.events : []).filter((e) => e && e.id));
+      if (Array.isArray(json.keywords) && json.keywords.length > 0) setKeywords(json.keywords.filter((k) => k && k.id));
+      if (json.labels && Array.isArray(json.labels.levels) && json.labels.levels.length === 5) {
+        const lv = { levels: json.labels.levels.map((x) => String(x)), branches: json.labels.branches || {}, familyName: json.labels.familyName || "" };
+        setLabels(lv); setSavedLabels(lv);
+      }
+      setStatus("json");
+      const firstBlood = list.find((p) => kindOf(p) === "blood");
+      if (firstBlood) setRefId(firstBlood.id);
+      return true;
+    };
     (async () => {
       try {
-        /* Database tự nạp: file dulieu.js cùng thư mục (trình duyệt cho nạp tự động khi mở trên máy). */
-        try {
-          const jsonJs = window.__DULIEU_GIA_PHA__;
-          if (jsonJs && Array.isArray(jsonJs.people)) {
-            const list = jsonJs.people.map(sanitizePerson).filter(Boolean);
-            if (list.length > 0) {
-              if (!alive) return;
-              setPeople(list);
-              setEvents((Array.isArray(jsonJs.events) ? jsonJs.events : []).filter((e) => e && e.id));
-              if (Array.isArray(jsonJs.keywords) && jsonJs.keywords.length > 0) setKeywords(jsonJs.keywords.filter((k) => k && k.id));
-              if (jsonJs.labels && Array.isArray(jsonJs.labels.levels) && jsonJs.labels.levels.length === 5) {
-                const lv = { levels: jsonJs.labels.levels.map((x) => String(x)), branches: jsonJs.labels.branches || {}, familyName: jsonJs.labels.familyName || "" };
-                setLabels(lv); setSavedLabels(lv);
-              }
-              setStatus("json");
-              const firstBlood = list.find((p) => kindOf(p) === "blood");
-              if (firstBlood) setRefId(firstBlood.id);
-              return;
-            }
-          }
-        } catch (eJs) {}
-        /* Database chính thức: file dulieu.json cùng thư mục với file chạy. */
-        try {
-          const res = await fetch("dulieu.json?t=" + Date.now(), { cache: "no-store" });
-          if (res.ok) {
-            const json = await res.json();
-            const list = (Array.isArray(json.people) ? json.people : []).map(sanitizePerson).filter(Boolean);
-            if (list.length > 0) {
-              if (!alive) return;
-              setPeople(list);
-              setEvents((Array.isArray(json.events) ? json.events : []).filter((e) => e && e.id));
-              if (Array.isArray(json.keywords) && json.keywords.length > 0) setKeywords(json.keywords.filter((k) => k && k.id));
-              if (json.labels && Array.isArray(json.labels.levels) && json.labels.levels.length === 5) {
-                const lv = { levels: json.labels.levels.map((x) => String(x)), branches: json.labels.branches || {}, familyName: json.labels.familyName || "" };
-                setLabels(lv); setSavedLabels(lv);
-              }
-              setStatus("json");
-              const firstBlood = list.find((p) => kindOf(p) === "blood");
-              if (firstBlood) setRefId(firstBlood.id);
-              return;
-            }
-          }
-        } catch (eJson) { /* mở bằng file:// thì không fetch được, dùng dữ liệu đã lưu trên máy */ }
-        /* Mở trên máy: trình duyệt chặn đọc file bên cạnh, dùng bản dulieu.json đã nạp lần trước. */
-        try {
-          const cache = JSON.parse(localStorage.getItem("gia_pha_dulieu_cache") || "null");
-          if (cache && cache.text) {
-            const json = JSON.parse(cache.text);
-            const list = (Array.isArray(json.people) ? json.people : []).map(sanitizePerson).filter(Boolean);
-            if (list.length > 0) {
-              if (!alive) return;
-              setPeople(list);
-              setEvents((Array.isArray(json.events) ? json.events : []).filter((e) => e && e.id));
-              if (Array.isArray(json.keywords) && json.keywords.length > 0) setKeywords(json.keywords.filter((k) => k && k.id));
-              if (json.labels && Array.isArray(json.labels.levels) && json.labels.levels.length === 5) {
-                const lv = { levels: json.labels.levels.map((x) => String(x)), branches: json.labels.branches || {}, familyName: json.labels.familyName || "" };
-                setLabels(lv); setSavedLabels(lv);
-              }
-              setStatus("jsoncache");
-              const firstBlood = list.find((p) => kindOf(p) === "blood");
-              if (firstBlood) setRefId(firstBlood.id);
-              return;
-            }
-          }
-        } catch (eCache) {}
-        /* Dữ liệu các bản trước đã lưu trong trình duyệt (khóa cũ gia_pha_db_v1). */
-        try {
-          for (const key of ["gia_pha_db_v1", "gia_pha_timeline_db_v1"]) {
-            const db = JSON.parse(localStorage.getItem(key) || "null");
-            const records = db && Array.isArray(db[COL_PEOPLE]) ? db[COL_PEOPLE] : [];
-            const list = records.map((r) => { const p = sanitizePerson(r.value); return p ? { ...p, recordId: String(r.id) } : null; }).filter(Boolean);
-            if (list.length > 0) {
-              if (!alive) return;
-              setPeople(list);
-              const ev = db && Array.isArray(db[COL_EVENTS]) ? db[COL_EVENTS] : [];
-              setEvents(ev.map((r) => ({ ...r.value, recordId: String(r.id) })).filter((e) => e && e.id));
-              const kw = db && Array.isArray(db[COL_KEYWORDS]) ? db[COL_KEYWORDS] : [];
-              if (kw.length > 0) setKeywords(kw.map((r) => ({ ...r.value, recordId: String(r.id) })).filter((k) => k && k.id));
-              const lRecords = db && Array.isArray(db[COL_LABELS]) ? db[COL_LABELS] : [];
-              const latest = lRecords[lRecords.length - 1];
-              if (latest && latest.value && Array.isArray(latest.value.levels) && latest.value.levels.length === 5) {
-                const lv = { levels: latest.value.levels.map((x) => String(x)), branches: latest.value.branches || {}, familyName: latest.value.familyName || "" };
-                setLabels(lv); setSavedLabels(lv);
-              }
-              setStatus("jsoncache");
-              const firstBlood = list.find((p) => kindOf(p) === "blood");
-              if (firstBlood) setRefId(firstBlood.id);
-              return;
-            }
-          }
-        } catch (eOld) {}
-        if (!alive) return;
-        setPeople(samplePeople());
-        setEvents([]);
-        setKeywords(seedKeywords());
-        setStatus("sample");
-      } catch (e3) {
-        if (alive) { setPeople(samplePeople()); setEvents([]); setStatus("sample"); }
+        const res = await fetch("dulieu.json?t=" + Date.now(), { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        if (applyJson(await res.json())) return;
+        throw new Error("dulieu.json không có người nào");
+      } catch (e) {
+        const js = window.__DULIEU_GIA_PHA__;
+        if (js && applyJson(js)) return;
+        if (alive) { setPeople([]); setEvents([]); setStatus("nodata"); }
       }
     })();
     return () => { alive = false; };
   }, []);
 
   const flash = (msg) => setMessage(msg);
-  useEffect(() => {
-    if (status === "loading" || status === "sample") return;
+  /* Nạp tay chỉ dùng khi không tải được dulieu.json (mở file trên máy).
+     Không lưu vào trình duyệt, tải lại trang là nạp lại từ đầu. */
+  const loadJsonFileManual = async (file) => {
     try {
-      const text = JSON.stringify({ exportedAt: todayStr(), people: people.map(personValue), events: events.map(eventValue), keywords: keywords.map(keywordValue), labels: { levels: labels.levels, branches: labels.branches, familyName: labels.familyName || "" } });
-      localStorage.setItem("gia_pha_dulieu_cache", JSON.stringify({ name: "dulieu.json", loadedAt: new Date().toISOString(), text }));
-    } catch (e) {}
-  }, [people, events, keywords, labels, status]);
-  const loadJsonFile = async (file) => {
-    try {
-      const text = await file.text();
-      const json = JSON.parse(text);
-      try { localStorage.setItem("gia_pha_dulieu_cache", JSON.stringify({ name: file.name, loadedAt: new Date().toISOString(), text })); } catch (e) {}
+      const json = JSON.parse(await file.text());
       const list = (Array.isArray(json.people) ? json.people : []).map(sanitizePerson).filter(Boolean);
       if (list.length === 0) { flash("File " + file.name + " không có người nào, chưa nạp."); return; }
       setPeople(list);
@@ -2396,615 +2016,9 @@ function App() {
       setStatus("json");
       const firstBlood = list.find((p) => kindOf(p) === "blood");
       if (firstBlood) setRefId(firstBlood.id);
-      setContext({ kind: "full" });
-      flash("Đã nạp " + file.name + ": " + list.length + " người. Đây là database đang dùng.");
+      flash("Đã nạp " + file.name + ": " + list.length + " người.");
     } catch (e) { flash("Không đọc được file " + file.name + "; kiểm tra lại file dulieu.json."); }
   };
-  const saveEvent = async (e) => {
-    const ev = { ...e, id: e.id || "E" + Date.now().toString(36) };
-    try {
-      if (ev.recordId) {
-        await api("records.replace", { collection: COL_EVENTS, id: ev.recordId, value: eventValue(ev) });
-        setEvents((list) => list.map((x) => x.id === ev.id ? ev : x));
-      } else {
-        const created = await api("records.create", { collection: COL_EVENTS, value: eventValue(ev) });
-        setEvents((list) => [...list, { ...ev, recordId: created && created.id ? String(created.id) : undefined }]);
-      }
-      flash("Đã lưu sự kiện.");
-    } catch (err) { flash("Chưa lưu được sự kiện; thử lại sau."); }
-  };
-  const deleteEvent = async (e) => {
-    try {
-      if (e.recordId) await api("records.delete", { collection: COL_EVENTS, id: e.recordId });
-      setEvents((list) => list.filter((x) => x.id !== e.id));
-      flash("Đã xóa sự kiện.");
-    } catch (err) { flash("Chưa xóa được sự kiện."); }
-  };
-  const saveKeyword = async (kw) => {
-    try {
-      // Lần đầu bổ sung: lưu cả từ điển gieo ban đầu để không mất khi tải lại
-      const base = keywords.some((k) => k.recordId) ? keywords : keywords;
-      const saved = [];
-      for (const k of base) {
-        if (k.recordId) { saved.push(k); continue; }
-        const c = await api("records.create", { collection: COL_KEYWORDS, value: keywordValue(k) });
-        saved.push({ ...k, recordId: c && c.id ? String(c.id) : undefined });
-      }
-      const created = await api("records.create", { collection: COL_KEYWORDS, value: keywordValue(kw) });
-      setKeywords([...saved, { ...kw, recordId: created && created.id ? String(created.id) : undefined }]);
-      flash("Đã thêm keyword vào từ điển: " + kw.name);
-    } catch (err) { setKeywords((list) => [...list, kw]); }
-  };
-
-  /** Tạo record cho những người chưa có record (vd dữ liệu mẫu) trước khi sửa. */
-  async function ensurePersisted(list) {
-    const out = [];
-    for (const p of list) {
-      out.push(p.recordId ? p : await createPersonRecord(p));
-      setPeople([...out, ...list.slice(out.length)]);
-    }
-    return out;
-  }
-
-  async function persistLabels(next) {
-    const value = { levels: next.levels, branches: next.branches, familyName: _nullishCoalesce(next.familyName, () => ( "")) };
-    if (next.recordId) {
-      await api("records.replace", { collection: COL_LABELS, id: next.recordId, value });
-      return next;
-    }
-    const created = await api("records.create", {
-      collection: COL_LABELS, value,
-      idempotency_key: `gp-labels-${hashStr(JSON.stringify(value))}`,
-    });
-    return { ...next, recordId: _optionalChain([created, 'optionalAccess', _57 => _57.id]) ? String(created.id) : undefined };
-  }
-
-  const saveFamilyName = async (name) => {
-    const next = { ...labels, familyName: name.trim() };
-    setBusy(true);
-    try {
-      const saved = await persistLabels(next);
-      setLabels(saved);
-      setSavedLabels(saved);
-      flash(saved.familyName
-        ? `Đã lưu tên dòng họ: Gia phả dòng họ ${saved.familyName}.`
-        : "Đã lưu tiêu đề: Gia phả dòng họ .......");
-    } catch (e4) {
-      setLabels(next);
-      flash("Chưa lưu được tên dòng họ lên hệ thống; tên mới chỉ đang hiện trên màn hình này.");
-    }
-    setBusy(false);
-  };
-
-  const saveLabels = async () => {
-    setBusy(true);
-    try {
-      const saved = await persistLabels(labels);
-      setLabels(saved);
-      setSavedLabels(saved);
-      flash("Đã lưu bảng định danh.");
-    } catch (e5) {
-      flash("Chưa lưu được bảng định danh lên hệ thống; chữ đang sửa vẫn hiện trên trang này.");
-    }
-    setBusy(false);
-  };
-
-  /* ---- Lưu hồ sơ từ biểu mẫu ---- */
-  const saveDraft = async () => {
-    if (!draft) return;
-    const errs = validatePerson(draft.person, people);
-    if (draft.askSupplementChild && !draft.supplementChildId)
-      errs.push("Chưa chọn quan hệ: người mới là cha/mẹ huyết thống của người nào ở đầu nhánh hiện tại? Chọn ở mục đầu biểu mẫu rồi mới lưu, để người mới không thành ô rời không liên hệ.");
-    const supplementChild = draft.supplementChildId ? m.get(draft.supplementChildId) : undefined;
-    if (draft.supplementChildId && (!supplementChild || kindOf(supplementChild) !== "blood" || supplementChild.bloodParentId))
-      errs.push("Người được chọn không còn là đầu nhánh (đã có cha/mẹ huyết thống); chọn lại người ở đầu nhánh hiện tại.");
-    if (draft.supplementChildId && (!draft.supplementChildOrder || draft.supplementChildOrder < 1))
-      errs.push("Nhập thứ tự sinh của người con hiện tại trong anh chị em (từ 1).");
-    const ageWarning = _optionalChain([supplementChild, 'optionalAccess', _58 => _58.birth]) && draft.person.birth
-      && supplementChild.birth - draft.person.birth < 15
-      ? ` Lưu ý: năm sinh của người mới bổ sung (${draft.person.birth}) không trước năm sinh của ${supplementChild.name} (${supplementChild.birth}) ít nhất 15 năm — kiểm tra lại năm sinh.`
-      : "";
-    setFormErrors(errs);
-    if (errs.length) return;
-    setBusy(true);
-    const p = { ...draft.person, name: draft.person.name.trim() };
-    try {
-      let base = peopleRef.current;
-      if (draft.supplementChildId) {
-        base = await ensurePersisted(base);
-        const createdParent = await createPersonRecord(p);
-        let createdSpouse;
-        const spouseName = _optionalChain([draft, 'access', _59 => _59.supplementSpouseName, 'optionalAccess', _60 => _60.trim, 'call', _61 => _61()]);
-        if (spouseName) {
-          createdSpouse = await createPersonRecord({
-            id: nextInternalId([...base, createdParent]), name: spouseName,
-            gender: p.gender === "nam" ? "nu" : "nam",
-            spouseOfId: createdParent.id, spouseOrder: 1,
-          });
-        }
-        const child = base.find((x) => x.id === draft.supplementChildId);
-        // Bắt buộc ghi liên kết vào hồ sơ người đầu nhánh cũ và lưu cả hai hồ sơ:
-        // bloodParentId = người mới, otherParentId = vợ/chồng của người mới (nếu có),
-        // birthOrder giữ nguyên hoặc 1 nếu chưa có.
-        const updatedChild = {
-          ...child, bloodParentId: createdParent.id,
-          birthOrder: _nullishCoalesce(_nullishCoalesce(draft.supplementChildOrder, () => ( child.birthOrder)), () => ( 1)),
-          otherParentId: _optionalChain([createdSpouse, 'optionalAccess', _62 => _62.id]),
-        };
-        await replacePersonRecord(updatedChild);
-        setPeople([
-          createdParent, ...(createdSpouse ? [createdSpouse] : []),
-          ...base.map((x) => (x.id === child.id ? updatedChild : x)),
-        ]);
-        setRefId(child.id);
-        setContext({ kind: "full" });
-        setOptionOpen(false);
-        setSelectedIds([]);
-        window.scrollTo({ top: 0, behavior: "smooth" });
-        flash(`Đã bổ sung ${createdParent.name}${createdSpouse ? ` và ${createdSpouse.name}` : ""} phía trên ${child.name}; sơ đồ Toàn bộ vẽ lại từ gốc mới, mã cây đã tính lại.${ageWarning}`);
-      } else if (draft.isNew) {
-        base = await ensurePersisted(base);
-        const created = await createPersonRecord(p);
-        setPeople([...base, created]);
-        flash(`Đã thêm ${codeName([...base, created], created)}.`);
-      } else {
-        const existing = base.find((x) => x.id === p.id);
-        if (_optionalChain([existing, 'optionalAccess', _63 => _63.recordId])) {
-          const updated = { ...p, recordId: existing.recordId };
-          await replacePersonRecord(updated);
-          setPeople(base.map((x) => (x.id === p.id ? updated : x)));
-        } else {
-          const withEdit = base.map((x) => (x.id === p.id ? p : x));
-          setPeople(await ensurePersisted(withEdit));
-        }
-        flash(`Đã lưu hồ sơ ${p.name}.`);
-      }
-      setStatus("saved");
-      setDraft(null);
-      setDetailId(p.id);
-    } catch (e6) {
-      // Không kết nối được: áp dụng trên màn hình này để thử tiếp, nói rõ chưa lưu.
-      if (draft.supplementChildId) {
-        const spouseName = _optionalChain([draft, 'access', _64 => _64.supplementSpouseName, 'optionalAccess', _65 => _65.trim, 'call', _66 => _66()]);
-        const spouse = spouseName ? {
-          id: nextInternalId([...peopleRef.current, p]), name: spouseName,
-          gender: p.gender === "nam" ? "nu" : "nam", spouseOfId: p.id, spouseOrder: 1,
-        } : undefined;
-        setPeople((prev) => [
-          p, ...(spouse ? [spouse] : []),
-          ...prev.map((x) => x.id === draft.supplementChildId
-            ? { ...x, bloodParentId: p.id, birthOrder: _nullishCoalesce(_nullishCoalesce(draft.supplementChildOrder, () => ( x.birthOrder)), () => ( 1)), otherParentId: _optionalChain([spouse, 'optionalAccess', _67 => _67.id]) } : x),
-        ]);
-        setContext({ kind: "full" });
-        setOptionOpen(false);
-        setSelectedIds([]);
-      } else if (draft.isNew) setPeople((prev) => [...prev, p]);
-      else setPeople((prev) => prev.map((x) => (x.id === p.id ? { ...p, recordId: x.recordId } : x)));
-      setStatus("local");
-      setDraft(null);
-      setDetailId(p.id);
-      flash(`Chưa lưu được lên hệ thống (mất kết nối); thay đổi chỉ đang hiện trên màn hình này.${ageWarning}`);
-    }
-    setBusy(false);
-  };
-
-  const deletePerson = async (id) => {
-    const target = m.get(id);
-    if (!target) return;
-    const refs = people.filter((p) =>
-      p.bloodParentId === id || p.otherParentId === id || p.spouseOfId === id || p.stepParentId === id || p.siblingOfId === id);
-    if (refs.length) {
-      const kids = people.filter((x) => x.bloodParentId === id);
-      const spouses = people.filter((x) => x.spouseOfId === id);
-      const stepKids = people.filter((x) => x.stepParentId === id);
-      const siblings = people.filter((x) => x.siblingOfId === id);
-      const others = refs.filter((x) => !kids.includes(x) && !spouses.includes(x) && !stepKids.includes(x) && !siblings.includes(x));
-      const parts = [];
-      if (kids.length) parts.push(`còn ${kids.length} con trong cây (${kids.map((r) => r.name).join(", ")})`);
-      if (spouses.length) parts.push(`còn vợ/chồng liên kết (${spouses.map((r) => r.name).join(", ")})`);
-      if (stepKids.length) parts.push(`còn ${stepKids.length} con riêng (${stepKids.map((r) => r.name).join(", ")})`);
-      if (siblings.length) parts.push(`còn anh/chị/em liên kết (${siblings.map((r) => r.name).join(", ")})`);
-      if (others.length) parts.push(`còn là cha/mẹ còn lại của (${others.map((r) => r.name).join(", ")})`);
-      flash(`Chưa xóa được ${target.name} vì ${parts.join("; ")}. Xóa hoặc chuyển các hồ sơ đó trước.`);
-      setConfirm(null);
-      return;
-    }
-    setBusy(true);
-    try {
-      if (target.recordId) await api("records.delete", { collection: COL_PEOPLE, id: target.recordId });
-      setPeople((prev) => prev.filter((p) => p.id !== id));
-      flash(`Đã xóa ${target.name}.`);
-    } catch (e7) {
-      setPeople((prev) => prev.filter((p) => p.id !== id));
-      setStatus("local");
-      flash("Chưa xóa được trên hệ thống; hồ sơ chỉ tạm ẩn trên màn hình này.");
-    }
-    if (
-      (context.kind === "five" && context.personId === id) ||
-      (context.kind === "branch" && (context.aId === id || context.bId === id))
-    ) {
-      setContext({ kind: "full" });
-      setOptionOpen(false);
-    }
-    setConfirm(null);
-    setDetailId(null);
-    setInfoId((prev) => (prev === id ? null : prev));
-    setSelectedIds((prev) => prev.filter((x) => x !== id));
-    setBusy(false);
-  };
-
-  /** Ghi đè toàn bộ (khôi phục mẫu / nhập file): xóa record cũ, tạo record mới. */
-  async function overwriteAll(nextPeople, nextLabels, doneMsg) {
-    setBusy(true);
-    let saved = 0;
-    let error = null;
-    const createdList = [];
-    try {
-      for (const p of peopleRef.current) {
-        if (p.recordId) await api("records.delete", { collection: COL_PEOPLE, id: p.recordId });
-      }
-      for (const p of nextPeople) {
-        createdList.push(await createPersonRecord({ ...p, recordId: undefined }));
-        saved += 1;
-      }
-      const savedLabels = await persistLabels({ ...nextLabels, recordId: labels.recordId });
-      setLabels(savedLabels);
-      setSavedLabels(savedLabels);
-    } catch (e) {
-      error = e instanceof Error ? e.message : String(e);
-    }
-    let reloadError = null;
-    if (!error) {
-      try {
-        const data = await api("records.list", { collection: COL_PEOPLE });
-        const records = Array.isArray(_optionalChain([data, 'optionalAccess', _68 => _68.records])) ? data.records : [];
-        const loaded = records
-          .map((r) => { const p = sanitizePerson(r.value); return p ? { ...p, recordId: String(r.id) } : null; })
-          .filter(Boolean) ;
-        if (loaded.length) setPeople(loaded);
-        else setPeople(createdList);
-      } catch (e) {
-        reloadError = e instanceof Error ? e.message : String(e);
-        setPeople(createdList.length ? createdList : nextPeople);
-      }
-    } else {
-      setPeople(nextPeople);
-      setLabels(nextLabels);
-    }
-    const remaining = nextPeople.length - saved;
-    if (error) {
-      setStatus("local");
-      flash(`Chưa ghi được lên hệ thống (${error}). Đã lưu ${saved}/${nextPeople.length} người, còn ${remaining} người chưa lưu; dữ liệu mới đang hiện trên màn hình này.`);
-    } else {
-      setStatus("saved");
-      flash(`${doneMsg} Đã lưu ${saved}/${nextPeople.length} người${reloadError ? " (chưa đọc lại được để kiểm tra)" : ""}.`);
-    }
-    setBusy(false);
-  }
-
-  const restoreSample = async () => {
-    setConfirm(null);
-    const sample = samplePeople();
-    await overwriteAll(sample, { ...DEFAULT_LABELS, branches: { ...DEFAULT_LABELS.branches }, familyName: _nullishCoalesce(labels.familyName, () => ( "")) }, "Đã khôi phục dữ liệu mẫu.");
-    setRefId("P0014");
-    setContext({ kind: "full" });
-    setOptionOpen(false);
-    setSelectedIds([]);
-    setDetailId(null);
-  };
-
-  const swapBirthOrder = async (a, b) => {
-    const a2 = { ...a, birthOrder: b.birthOrder };
-    const b2 = { ...b, birthOrder: a.birthOrder };
-    setPeople((prev) => prev.map((p) => (p.id === a.id ? a2 : p.id === b.id ? b2 : p)));
-    try {
-      const base = await ensurePersisted(peopleRef.current.map((p) => (p.id === a.id ? a2 : p.id === b.id ? b2 : p)));
-      for (const p of base) if (p.id === a.id || p.id === b.id) await replacePersonRecord(p);
-      setPeople(base);
-      setStatus("saved");
-      flash("Đã đổi thứ tự sinh; mã cây đã tính lại.");
-    } catch (e8) {
-      setStatus("local");
-      flash("Đã đổi thứ tự trên màn hình này; chưa lưu được lên hệ thống.");
-    }
-  };
-
-  /* ---- Thêm cha, mẹ / thêm anh, chị, em từ bảng thông tin ---- */
-  const openAddParents = (child) => {
-    setFormErrors([]);
-    setParentsDraft({ childId: child.id, father: emptyParentInput(), mother: emptyParentInput() });
-  };
-  const openAddSibling = (target) => {
-    const siblings = target.bloodParentId
-      ? childrenOf(people, target.bloodParentId)
-      : siblingGroup(people, target);
-    const maxOrder = siblings.reduce((acc, x) => Math.max(acc, _nullishCoalesce(x.birthOrder, () => ( 0))), 0);
-    setFormErrors([]);
-    setSiblingDraft({
-      targetId: target.id,
-      person: { ...blank(), birthOrder: Math.max(maxOrder + 1, siblings.length + 1) },
-    });
-  };
-
-  /** Kế hoạch thêm cha/mẹ trên một danh sách nền: hồ sơ tạo mới + hồ sơ cập nhật.
-   *  Đã có cha hoặc mẹ thì chỉ bổ sung người còn thiếu, không ghi đè người đã có. */
-  const buildParentsPlan = (base, d
-) => {
-    const child = base.find((x) => x.id === d.childId);
-    if (!child || kindOf(child) !== "blood") return { error: "Không thấy người đang chọn trong dữ liệu." };
-    const existing = parentsOf(base, child);
-    const wantFather = !existing.father && d.father.name.trim() ? d.father : undefined;
-    const wantMother = !existing.mother && d.mother.name.trim() ? d.mother : undefined;
-    if (existing.father && existing.mother)
-      return { error: `${child.name} đã có cả cha (${existing.father.name}) và mẹ (${existing.mother.name}); không ghi đè người đã có.` };
-    if (!wantFather && !wantMother)
-      return { error: "Nhập họ tên cha, mẹ hoặc cả hai (người còn thiếu) rồi mới lưu." };
-    let pool = [...base];
-    const allocId = () => {
-      const id = nextInternalId(pool);
-      pool = [...pool, { id, name: "", gender: "nam" } ];
-      return id;
-    };
-    const toPerson = (input, gender) => ({
-      id: allocId(), name: input.name.trim(), gender,
-      birth: input.birth, death: input.death,
-      gioAm: _optionalChain([input, 'access', _69 => _69.gioAm, 'optionalAccess', _70 => _70.trim, 'call', _71 => _71()]) || undefined, note: _optionalChain([input, 'access', _72 => _72.note, 'optionalAccess', _73 => _73.trim, 'call', _74 => _74()]) || undefined,
-    });
-    const created = [];
-    const addedNames = [];
-    let bloodParentId = child.bloodParentId;
-    let otherParentId = child.otherParentId;
-    if (!existing.father && !existing.mother) {
-      // Chưa có cha mẹ: cha là huyết thống (hoặc mẹ nếu chỉ có mẹ),
-      // người còn lại là vợ/chồng của người huyết thống.
-      const father = wantFather ? toPerson(wantFather, "nam") : undefined;
-      const mother = wantMother ? toPerson(wantMother, "nu") : undefined;
-      if (father && mother) {
-        created.push(father, { ...mother, spouseOfId: father.id, spouseOrder: 1 });
-        bloodParentId = father.id;
-        otherParentId = mother.id;
-        addedNames.push(`cha ${father.name}`, `mẹ ${mother.name}`);
-      } else if (father) {
-        created.push(father);
-        bloodParentId = father.id;
-        otherParentId = undefined;
-        addedNames.push(`cha ${father.name}`);
-      } else if (mother) {
-        created.push(mother);
-        bloodParentId = mother.id;
-        otherParentId = undefined;
-        addedNames.push(`mẹ ${mother.name}`);
-      }
-    } else {
-      // Đã có một người: người còn thiếu gắn làm vợ/chồng của người đã có.
-      const existingParent = (_nullishCoalesce(existing.father, () => ( existing.mother)));
-      const bloodId = _nullishCoalesce(_nullishCoalesce(child.bloodParentId, () => ( existingParent.spouseOfId)), () => ( existingParent.id));
-      const used = spousesOf(base, bloodId).map((s) => _nullishCoalesce(s.spouseOrder, () => ( 1)));
-      const order = ([1, 2, 3] ).find((o) => !used.includes(o));
-      if (!order) return { error: `Người đã có (${existingParent.name}) đã đủ vợ/chồng A, B, C; chưa gắn thêm được người còn thiếu.` };
-      const added = wantFather ? toPerson(wantFather, "nam") : toPerson(wantMother, "nu");
-      created.push({ ...added, spouseOfId: bloodId, spouseOrder: order });
-      bloodParentId = bloodId;
-      otherParentId = added.id;
-      addedNames.push(`${wantFather ? "cha" : "mẹ"} ${added.name}`);
-    }
-    // Cả nhóm anh chị em chưa có cha mẹ cùng lùi xuống một đời dưới cha mẹ mới;
-    // thứ tự sinh giữ nguyên nếu không trùng, thiếu/trùng thì cấp số còn trống.
-    const group = child.bloodParentId ? [child] : siblingGroup(base, child);
-    const usedOrders = new Set(
-      childrenOf(base, bloodParentId)
-        .filter((x) => !group.some((g) => g.id === x.id))
-        .map((x) => x.birthOrder).filter(Boolean) ,
-    );
-    const kept = new Map();
-    for (const member of group) {
-      if (member.birthOrder && !usedOrders.has(member.birthOrder)) {
-        kept.set(member.id, member.birthOrder);
-        usedOrders.add(member.birthOrder);
-      }
-    }
-    const updated = group.map((member) => {
-      let order = kept.get(member.id);
-      if (!order) {
-        order = 1;
-        while (usedOrders.has(order)) order += 1;
-        usedOrders.add(order);
-      }
-      return {
-        ...member, bloodParentId, otherParentId,
-        birthOrder: order, siblingOfId: undefined,
-      };
-    });
-    return { created, updated, child, addedNames };
-  };
-
-  const saveParents = async () => {
-    if (!parentsDraft) return;
-    const childNow = m.get(parentsDraft.childId);
-    const errs = [];
-    const existing = childNow ? parentsOf(people, childNow) : {};
-    const checkInput = (label, input, already) => {
-      const filled = input.name.trim() || input.birth || input.death || _optionalChain([input, 'access', _75 => _75.gioAm, 'optionalAccess', _76 => _76.trim, 'call', _77 => _77()]) || _optionalChain([input, 'access', _78 => _78.note, 'optionalAccess', _79 => _79.trim, 'call', _80 => _80()]);
-      if (already || !filled) return;
-      if (!input.name.trim()) errs.push(`Chưa nhập họ tên ${label}.`);
-      if (input.birth && input.death && input.death < input.birth)
-        errs.push(`Năm mất của ${label} trước năm sinh.`);
-      if (input.gioAm && !/^\d{1,2}\/\d{1,2}$/.test(input.gioAm.trim()))
-        errs.push(`Ngày giỗ âm lịch của ${label} viết dạng ngày/tháng, ví dụ 12/3.`);
-    };
-    checkInput("cha", parentsDraft.father, existing.father);
-    checkInput("mẹ", parentsDraft.mother, existing.mother);
-    const planCheck = errs.length ? null : buildParentsPlan(people, parentsDraft);
-    if (planCheck && "error" in planCheck) errs.push(planCheck.error);
-    setFormErrors(errs);
-    if (errs.length || !childNow) return;
-    const ageWarnings = ([
-      ["cha", parentsDraft.father, existing.father],
-      ["mẹ", parentsDraft.mother, existing.mother],
-    ] )
-      .filter(([, input, already]) => !already && input.name.trim() && input.birth && childNow.birth
-        && childNow.birth - input.birth < 15)
-      .map(([label, input]) => ` Lưu ý: năm sinh của ${label} (${input.birth}) không trước năm sinh của ${childNow.name} (${childNow.birth}) ít nhất 15 năm — kiểm tra lại năm sinh.`)
-      .join("");
-    setBusy(true);
-    try {
-      const base = await ensurePersisted(peopleRef.current);
-      const plan = buildParentsPlan(base, parentsDraft);
-      if ("error" in plan) { setFormErrors([plan.error]); setBusy(false); return; }
-      const created = [];
-      for (const p of plan.created) created.push(await createPersonRecord(p));
-      for (const u of plan.updated) await replacePersonRecord(u);
-      const updatedById = new Map(plan.updated.map((u) => [u.id, u]));
-      setPeople([...created, ...base.map((x) => _nullishCoalesce(updatedById.get(x.id), () => ( x)))]);
-      setStatus("saved");
-      flash(`Đã thêm ${plan.addedNames.join(" và ")} cho ${plan.child.name}; cha mẹ mới hiện trên đầu sơ đồ, mã cây đã sinh lại.${ageWarnings}`);
-    } catch (e9) {
-      const plan = buildParentsPlan(peopleRef.current, parentsDraft);
-      if (!("error" in plan)) {
-        const updatedById = new Map(plan.updated.map((u) => [u.id, u]));
-        setPeople((prev) => [...plan.created, ...prev.map((x) => _nullishCoalesce(updatedById.get(x.id), () => ( x)))]);
-      }
-      setStatus("local");
-      flash(`Chưa lưu được lên hệ thống (mất kết nối); cha mẹ mới chỉ đang hiện trên màn hình này.${ageWarnings}`);
-    }
-    setParentsDraft(null);
-    setContext({ kind: "full" });
-    setOptionOpen(false);
-    setSelectedIds([]);
-    setInfoId(parentsDraft.childId);
-    setInfoCollapsed(false);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-    setBusy(false);
-  };
-
-  const saveSibling = async () => {
-    if (!siblingDraft) return;
-    const target = m.get(siblingDraft.targetId);
-    if (!target || kindOf(target) !== "blood") {
-      setFormErrors(["Không thấy người đang chọn trong dữ liệu."]);
-      return;
-    }
-    // Đã có cha mẹ huyết thống: dùng chung cha mẹ. Chưa có: ghi siblingOfId
-    // để hiện cạnh người đang chọn ở hàng trên cùng, không ô cha mẹ giả.
-    const person = {
-      ...siblingDraft.person,
-      name: siblingDraft.person.name.trim(),
-      gioAm: _optionalChain([siblingDraft, 'access', _81 => _81.person, 'access', _82 => _82.gioAm, 'optionalAccess', _83 => _83.trim, 'call', _84 => _84()]) || undefined,
-      note: _optionalChain([siblingDraft, 'access', _85 => _85.person, 'access', _86 => _86.note, 'optionalAccess', _87 => _87.trim, 'call', _88 => _88()]) || undefined,
-      bloodParentId: target.bloodParentId,
-      otherParentId: target.bloodParentId ? target.otherParentId : undefined,
-      siblingOfId: target.bloodParentId ? undefined : target.id,
-    };
-    const errs = validatePerson(person, people);
-    if (!person.birthOrder || person.birthOrder < 1)
-      errs.push("Chưa nhập thứ tự sinh (từ 1).");
-    setFormErrors(errs);
-    if (errs.length) return;
-    setBusy(true);
-    try {
-      const base = await ensurePersisted(peopleRef.current);
-      const created = await createPersonRecord(person);
-      setPeople([...base, created]);
-      setStatus("saved");
-      flash(target.bloodParentId
-        ? `Đã thêm ${created.name} cùng hàng anh em với ${target.name}, dùng chung cha mẹ.`
-        : `Đã thêm ${created.name} cạnh ${target.name} ở hàng trên cùng của sơ đồ, cùng đời, không tạo ô cha mẹ giả.`);
-      setInfoId(created.id);
-    } catch (e10) {
-      setPeople((prev) => [...prev, person]);
-      setStatus("local");
-      flash("Chưa lưu được lên hệ thống (mất kết nối); người mới chỉ đang hiện trên màn hình này.");
-      setInfoId(person.id);
-    }
-    setSiblingDraft(null);
-    setContext({ kind: "full" });
-    setOptionOpen(false);
-    setSelectedIds([]);
-    setInfoCollapsed(false);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-    setBusy(false);
-  };
-
-  /* ---- Mở biểu mẫu ---- */
-  const openDraft = (d) => { setFormErrors([]); setDraft(d); };
-  const blank = () => ({ id: nextInternalId(people), name: "", gender: "nam" });
-  /** Thêm người ở đầu nhánh = thêm cha/mẹ phía trên một đầu nhánh hiện tại.
-   *  Không tạo hồ sơ gốc đứng riêng: biểu mẫu bắt buộc chọn người con ở đầu
-   *  nhánh hiện tại, rồi ghi bloodParentId vào hồ sơ người đó khi lưu.
-   *  Chỉ khi gia phả chưa có ai mới tạo người đầu tiên đứng một mình. */
-  const addRoot = () => {
-    const hasRoot = people.some((p) => kindOf(p) === "blood" && !p.bloodParentId);
-    if (!hasRoot) {
-      openDraft({ person: blank(), title: "Thêm người đầu tiên của gia phả", isNew: true });
-      return;
-    }
-    openDraft({
-      person: { ...blank(), gender: "nam" },
-      title: "Thêm cha/mẹ phía trên đầu nhánh",
-      isNew: true,
-      askSupplementChild: true,
-      supplementChildOrder: 1,
-    });
-  };
-  const addSpouse = (partner) => {
-    const used = spousesOf(people, partner.id).map((s) => _nullishCoalesce(s.spouseOrder, () => ( 1)));
-    const order = ([1, 2, 3] ).find((o) => !used.includes(o));
-    if (!order) { flash(`${codeName(people, partner)} đã có đủ vợ/chồng A, B, C.`); return; }
-    openDraft({
-      person: { ...blank(), gender: partner.gender === "nam" ? "nu" : "nam", spouseOfId: partner.id, spouseOrder: order },
-      title: `Thêm ${partner.gender === "nam" ? "vợ" : "chồng"} ${LETTERS[order - 1]} cho ${codeName(people, partner)}`,
-      isNew: true,
-    });
-  };
-  const addChild = (parent) => {
-    const kids = childrenOf(people, parent.id);
-    const firstSpouse = spousesOf(people, parent.id)[0];
-    openDraft({
-      person: {
-        ...blank(), bloodParentId: parent.id, otherParentId: _optionalChain([firstSpouse, 'optionalAccess', _89 => _89.id]),
-        birthOrder: (kids.reduce((acc, k) => Math.max(acc, _nullishCoalesce(k.birthOrder, () => ( 0))), 0) || 0) + 1,
-      },
-      title: `Thêm con cho ${codeName(people, parent)}`,
-      isNew: true,
-      childContext: { bloodParentId: parent.id, otherParentId: _optionalChain([firstSpouse, 'optionalAccess', _89 => _89.id]),
-        birthOrder: (kids.reduce((acc, k) => Math.max(acc, _nullishCoalesce(k.birthOrder, () => ( 0))), 0) || 0) + 1,
-        stepParentId: _optionalChain([firstSpouse, 'optionalAccess', _89 => _89.id]) },
-    });
-  };
-  /** Thêm con chung khi đang chọn vợ/chồng: huyết thống theo người trong họ, còn lại là vợ/chồng này. */
-  const addChildOfSpouse = (spouse) => {
-    const partner = m.get(spouse.spouseOfId);
-    if (!partner) { flash(`Chưa thấy người trong họ của ${spouse.name}.`); return; }
-    const kids = childrenOf(people, partner.id);
-    openDraft({
-      person: {
-        ...blank(), bloodParentId: partner.id, otherParentId: spouse.id,
-        birthOrder: (kids.reduce((acc, k) => Math.max(acc, _nullishCoalesce(k.birthOrder, () => ( 0))), 0) || 0) + 1,
-      },
-      title: `Thêm con cho ${codeName(people, partner)} và ${spouse.name}`,
-      isNew: true,
-      childContext: { bloodParentId: partner.id, otherParentId: spouse.id,
-        birthOrder: (kids.reduce((acc, k) => Math.max(acc, _nullishCoalesce(k.birthOrder, () => ( 0))), 0) || 0) + 1,
-        stepParentId: spouse.id },
-    });
-  };
-  const addStepChild = (spouse) => openDraft({
-    person: { ...blank(), stepParentId: spouse.id },
-    title: `Thêm con riêng của ${spouse.name}`,
-    isNew: true,
-  });
-  const supplementAbove = (child) => openDraft({
-    person: { ...blank(), gender: "nam" },
-    title: `Bổ sung cha mẹ phía trên ${codeName(people, child)}`,
-    isNew: true,
-    supplementChildId: child.id,
-    supplementChildOrder: _nullishCoalesce(child.birthOrder, () => ( 1)),
-  });
-  const editPerson = (p) => openDraft({
-    person: { ...p }, title: `Sửa hồ sơ ${codeName(people, p)}`, isNew: false,
-  });
-
-  /** Nút "Toàn bộ Gia phả" trên cùng: về sơ đồ toàn bộ ban đầu. */
   const goHome = () => {
     setContext({ kind: "full" });
     setOptionOpen(false);
@@ -3087,13 +2101,6 @@ function App() {
       treeCode(people, p).startsWith(searchQ.trim())).slice(0, 12);
   }, [searchQ, people]);
 
-  const switchMode = (next) => {
-    setMode(next);
-    setDraft(null);
-    setParentsDraft(null);
-    setSiblingDraft(null);
-    setConfirm(null);
-  };
   const resetViewState = () => {
     setSearchOpen(false);
     setOptionOpen(false);
@@ -3108,39 +2115,6 @@ function App() {
     setSiblingDraft(null);
     setConfirm(null);
     setFormErrors([]);
-  };
-  const reloadPeople = async () => { /* Không đọc lại dữ liệu cũ: chỉ dulieu.json hoặc bản mẫu. */ };
-  const enterMember = () => {
-    setMode("member");
-    resetViewState();
-    setScreen("app");
-    void reloadPeople();
-  };
-  const openPasswordScreen = () => {
-    setPassword("");
-    setPasswordError("");
-    setScreen("password");
-  };
-  const backToChoose = () => {
-    setPassword("");
-    setPasswordError("");
-    setScreen("app");
-  };
-  const enterAdmin = () => {
-    if (!password.trim()) {
-      setPasswordError("Nhập mật khẩu để vào quản phả.");
-      return;
-    }
-    if (true) {
-      setPasswordError("Mật khẩu quản phả chưa đúng.");
-      return;
-    }
-    setMode("admin");
-    resetViewState();
-    void reloadPeople();
-    setPassword("");
-    setPasswordError("");
-    setScreen("app");
   };
   const buildDiagramSvg = () => {
     const el = document.querySelector('[data-gia-pha-diagram="1"]') ;
@@ -3286,14 +2260,7 @@ function App() {
     img.src = url;
   };
 
-  const exitToChoose = () => {
-    resetViewState();
-    setPassword("");
-    setPasswordError("");
-    setScreen("app");
-  };
-
-  /** Mỗi lần mở/tải lại app đều bắt đầu từ màn hình chọn chế độ giống hệt
+  /** Mỗi lần mở/tải lại app đều bắt đầu giống
    *  nhau: đặt lại mọi trạng thái phiên (vai trò, màn hình, mật khẩu, người đã
    *  chọn, kết quả tra cứu, vùng Option, vùng thông tin dưới cùng, biểu mẫu…).
    *  Chỉ dữ liệu gia phả và tên dòng họ đã lưu là giữ nguyên. Chạy khi mount
@@ -3302,10 +2269,6 @@ function App() {
   const resetSession = () => {
     resetViewState();
     setImportPreview(null);
-    setMode("member");
-    setPassword("");
-    setPasswordError("");
-    setScreen("app");
     setInfoCollapsed(false);
     setBusy(false);
     const firstBlood = peopleRef.current.find((p) => kindOf(p) === "blood");
@@ -3343,7 +2306,6 @@ function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const isAdmin = mode === "admin";
   const familyTitle = `Cây Gia phả dòng họ ${_optionalChain([labels, 'access', _100 => _100.familyName, 'optionalAccess', _101 => _101.trim, 'call', _102 => _102()]) ? labels.familyName.trim() : "......."}`;
   // Gốc cao nhất (sinh sớm nhất) vẽ trên cùng; sau khi bổ sung phía trên,
   // người mới là gốc duy nhất của nhánh nên nằm ở đầu nhánh trên cùng.
@@ -3406,69 +2368,10 @@ function App() {
     React.createElement('div', {
       'data-safe-area-inset-root': "true",
       className: "min-h-screen overflow-x-clip bg-[var(--bg)] text-[var(--ink)]"   ,
-      style: { boxSizing: "border-box", paddingTop: "var(--safe-area-inset-top)", paddingBottom: screen === "app" && infoId ? (infoCollapsed ? 84 : 440) : 0 },}
+      style: { boxSizing: "border-box", paddingTop: "var(--safe-area-inset-top)", paddingBottom: infoId ? (infoCollapsed ? 84 : 440) : 0 },}
 
       , React.createElement('div', { className: "mx-auto w-full max-w-6xl px-3 pb-14 pt-4 sm:px-5"      ,}
-      , screen !== "app" ? (
-        React.createElement(React.Fragment, null
-          , React.createElement('h1', { className: "sr-only",}, screen === "choose" ? "Chọn chế độ xem gia phả" : "Nhập mật khẩu quản phả")
-          , React.createElement('p', { className: "mt-2 text-center text-[clamp(1.35rem,5.5vw,2rem)] font-extrabold leading-tight text-[var(--green-dark)] [overflow-wrap:anywhere]"      ,}
-            , familyTitle
-          )
-          , screen === "choose" ? (
-            React.createElement('div', { className: "mx-auto mt-8 max-w-xl space-y-4"   ,}
-              , React.createElement('p', { className: "text-center text-[15px] font-semibold text-[var(--muted)]"  ,}, people.length + " người · " + (status === "sample" ? "đang là dữ liệu mẫu, chưa nạp dulieu.json" : status === "loading" ? "đang nạp dữ liệu…" : "database dulieu.json"))
-              , React.createElement('button', { type: "button", onClick: enterMember,
-                className: "block min-h-[96px] w-full rounded-2xl border-2 border-[var(--green)] bg-[var(--green)] px-5 py-4 text-center text-white shadow-sm"           ,}
-                , React.createElement('span', { className: "flex items-center justify-center gap-2 text-xl font-extrabold sm:text-2xl"      ,}
-                  , React.createElement(Users, { size: 26,} ), " Người trong họ"
-                )
-                , React.createElement('span', { className: "mt-1.5 block text-[15px] font-medium leading-relaxed text-[#dcead9]"     ,}, "Nhấn để xem gia phả, không cần mật khẩu"
-
-                )
-              )
-              , React.createElement('button', { type: "button", onClick: openPasswordScreen,
-                className: "block min-h-[96px] w-full rounded-2xl border-2 border-[var(--line)] bg-white px-5 py-4 text-center text-[var(--green-dark)] shadow-sm"           ,}
-                , React.createElement('span', { className: "flex items-center justify-center gap-2 text-xl font-extrabold sm:text-2xl"      ,}
-                  , React.createElement(Settings2, { size: 26,} ), " Quản phả"
-                )
-                , React.createElement('span', { className: "mt-1.5 block text-[15px] font-medium leading-relaxed text-[var(--muted)]"     ,}, "Dành cho người quản phả, nhập mật khẩu để sửa dữ liệu"
-
-                )
-              )
-            )
-          ) : (
-            React.createElement('section', { className: "mx-auto mt-8 max-w-xl rounded-2xl border border-[var(--line)] bg-white p-5"       ,}
-              , React.createElement('h2', { className: "text-xl font-extrabold text-[var(--green-dark)]"  ,}, "Nhập mật khẩu quản phả"    )
-              , React.createElement('p', { className: "mt-1 text-[15px] leading-relaxed text-[var(--muted)]"   ,}, "Dành cho người quản phả, nhập mật khẩu để sửa dữ liệu"
-
-              )
-              , React.createElement('label', { className: "mt-4 block" ,}
-                , React.createElement('span', { className: "mb-1 block text-[15px] font-semibold"   ,}, "Mật khẩu" )
-                , React.createElement('input', { type: "password", 'aria-label': "Mật khẩu quản phả"   , value: password, autoComplete: "off",
-                  onChange: (e) => { setPassword(e.target.value); setPasswordError(""); },
-                  onKeyDown: (e) => { if (e.key === "Enter") enterAdmin(); },
-                  placeholder: "Nhập mật khẩu"  ,
-                  className: "min-h-[52px] w-full rounded-lg border border-[var(--line)] bg-white px-3 py-2.5 text-base placeholder:text-[var(--muted)]"         ,} )
-              )
-              , passwordError && (
-                React.createElement('p', { role: "alert", className: "mt-2 text-[15px] font-medium text-[var(--danger)]"   ,}, passwordError)
-              )
-              , React.createElement('div', { className: "mt-4 grid grid-cols-2 gap-2"   ,}
-                , React.createElement('button', { type: "button", onClick: backToChoose,
-                  className: "min-h-[54px] rounded-lg border-2 border-[var(--line)] bg-white text-base font-bold"      ,}, "Quay lại"
-
-                )
-                , React.createElement('button', { type: "button", onClick: enterAdmin,
-                  className: "min-h-[54px] rounded-lg bg-[var(--green)] text-base font-bold text-white"     ,}, "Vào quản phả"
-
-                )
-              )
-            )
-          )
-        )
-      ) : (
-        React.createElement(React.Fragment, null
+        , React.createElement(React.Fragment, null
         /* Hai nút neo cố định ở mép trên cùng; khoảng trống giữ chỗ, tiêu đề ở dưới và cuộn đi */
         , React.createElement('div', { 'aria-hidden': true, style: { height: "66px" } })
         , React.createElement('div', { 'data-safe-area-sticky-top': "true",
@@ -3495,10 +2398,6 @@ function App() {
           , familyTitle
         )
         , React.createElement('h1', { className: "sr-only",}, _nullishCoalesce(sourceLabel, () => ( (searchOpen ? "Tìm kiếm" : "Toàn bộ Gia phả"))))
-        , isAdmin && (
-          React.createElement(FamilyNameEditor, { value: _nullishCoalesce(labels.familyName, () => ( "")), busy: busy,
-            onSave: (name) => void saveFamilyName(name),} )
-        )
 
         , React.createElement('p', { className: "mt-2 text-[15px] font-medium leading-relaxed"   ,}, "Khi nhấn vào một người, phía dưới sẽ hiển thị thông tin chi tiết của người đó."
 
@@ -3523,6 +2422,16 @@ function App() {
             , message
           )
         )
+        , status === "nodata" && (
+          React.createElement('div', { className: "mt-3 rounded-lg border-2 border-[var(--danger)] bg-white px-3 py-3 text-[15px] leading-relaxed" }
+            , React.createElement('p', { className: "font-bold" }, "Chưa tải được dulieu.json nên chưa hiện dữ liệu.")
+            , React.createElement('p', null, "Trên GitHub Pages, kiểm tra file dulieu.json có nằm cùng thư mục với trang này không. Mở file trên máy thì trình duyệt chặn đọc dulieu.json bên cạnh dù cùng thư mục; đặt thêm dulieu.js cùng thư mục để tự nạp, hoặc nạp tay tại đây:")
+            , React.createElement('label', { className: "mt-2 inline-flex min-h-[48px] cursor-pointer items-center rounded-lg bg-[var(--green)] px-4 font-bold text-white" }, "Nạp file dulieu.json"
+              , React.createElement('input', { type: "file", accept: ".json,application/json", className: "hidden",
+                  onChange: (e) => { const f = e.target.files && e.target.files[0]; if (f) loadJsonFileManual(f); e.target.value = ""; } })
+            )
+          )
+        )
 
 
 
@@ -3530,24 +2439,15 @@ function App() {
           React.createElement('div', { ref: searchPanelRef,}
             , React.createElement('p', { className: "mt-2 text-sm font-semibold text-[var(--muted)]"   ,}, "Gia phả vận hành thử · "
                     , people.length, " người"
-              , status === "sample" && " · KHÔNG có dulieu.json, đang dùng dữ liệu mẫu"
-              , status === "local" && " · chưa kết nối được hệ thống lưu trữ"
+              , status === "nodata" && " · KHÔNG tải được dulieu.json, chưa có dữ liệu để hiện"
               , status === "loading" && " · đang nạp dữ liệu…"
                     , status === "json" && " · database dulieu.json"
-                    , status === "jsoncache" && " · database dulieu.json đã nạp trên máy này"
             )
-        , isAdmin && (
-          React.createElement('p', { className: "mt-3 rounded-lg bg-[var(--surface-2)] px-3 py-2 text-[15px] leading-relaxed"      ,}, "Chế độ quản phả: nhấn ô một người để sửa, thêm con, thêm vợ/chồng, thêm con riêng, thêm anh, chị, em, thêm cha, mẹ hoặc xóa ngay ở vùng thông tin dưới cùng. Kiểm tra dữ liệu, xuất/nhập và sao lưu nằm trong khu quản phả bên dưới sơ đồ."
-
-
-
-          )
-        )
 
         /* Tìm kiếm */
         , React.createElement('section', { className: "mt-4 rounded-2xl border border-[var(--line)] bg-white p-4"     ,}
           , React.createElement('h2', { className: "flex items-center gap-2 text-base font-bold text-[var(--green-dark)]"     ,}
-            , React.createElement(Search, { size: 19,} ), " Tìm theo tên hoặc bất cứ từ nào có liên quan."
+            , React.createElement(Search, { size: 19,} ), " Tìm theo họ, đệm, tên, có thể gõ không dấu"
           )
           , React.createElement('input', { ref: searchInputRef, 'aria-label': "Tìm theo tên"  , value: searchQ,
             onChange: (e) => setSearchQ(e.target.value),
@@ -3673,7 +2573,7 @@ function App() {
           )
         )
 
-        , (searchOpen || isAdmin) && (
+        , searchOpen && (
         React.createElement(React.Fragment, null
         , searchOpen && message && (
           React.createElement('p', { 'aria-live': "polite", className: "mt-4 rounded-lg border border-[var(--green)] bg-[var(--note-bg)] px-3 py-2.5 text-[15px] font-medium leading-relaxed"         ,}
@@ -3681,86 +2581,17 @@ function App() {
           )
         )
         , React.createElement('main', { ref: mainRef, className: "mt-4 min-w-0" ,}
-          , isAdmin && (
-            React.createElement(AdminView, {
-              people: people, labels: labels, setLabels: setLabels,
-              labelsDirty: JSON.stringify({ levels: labels.levels, branches: labels.branches, familyName: _nullishCoalesce(labels.familyName, () => ( "")) }) !==
-                JSON.stringify({ levels: savedLabels.levels, branches: savedLabels.branches, familyName: _nullishCoalesce(savedLabels.familyName, () => ( "")) }),
-              onSaveLabels: () => void saveLabels(), busy: busy,
-              onAddRoot: addRoot, onEdit: editPerson,
-              onSelect: (p) => {
-                setDetailId(p.id);
-                requestAnimationFrame(() => _optionalChain([detailRef, 'access', _106 => _106.current, 'optionalAccess', _107 => _107.scrollIntoView, 'call', _108 => _108({ behavior: "smooth", block: "start" })]));
-              },
-              detailId: detailId,
-              onExportCsv: () => {
-                downloadFile("gia-pha.csv", buildCsv(people, labels), "text/csv;charset=utf-8");
-                flash("Đã xuất gia-pha.csv (mở bằng Excel). Môi trường này không có thư viện Excel nên dùng CSV tương đương, mỗi mục là một sheet.");
-              },
-              onExportData: () => {
-                downloadFile("dulieu.json",
-                  JSON.stringify({ exportedAt: todayStr(), people: people.map(personValue), events: events.map(eventValue), keywords: keywords.map(keywordValue), labels: { levels: labels.levels, branches: labels.branches, familyName: _nullishCoalesce(labels.familyName, () => ( "")) } }, null, 2),
-                  "application/json");
-                flash("Đã xuất dulieu.json (bản chạy cho link chỉ xem).");
-              },
-              onBackup: () => {
-                downloadFile(`gia-pha-sao-luu-${todayStr()}.json`,
-                  JSON.stringify({ exportedAt: todayStr(), people: people.map(personValue), events: events.map(eventValue), keywords: keywords.map(keywordValue), labels: { levels: labels.levels, branches: labels.branches, familyName: _nullishCoalesce(labels.familyName, () => ( "")) } }, null, 2),
-                  "application/json");
-                flash(`Đã tải bản sao lưu ngày ${todayStr()}.`);
-              },
-              importPreview: importPreview,
-              onPickFile: async (file, mode) => {
-                try {
-                  const text = await file.text();
-                  let parsed;
-                  if (file.name.toLowerCase().endsWith(".json")) {
-                    const json = JSON.parse(text);
-                    const list = (Array.isArray(json.people) ? json.people : [])
-                      .map(sanitizePerson).filter(Boolean) ;
-                    parsed = {
-                      people: list,
-                      labels: {
-                        levels: Array.isArray(_optionalChain([json, 'access', _109 => _109.labels, 'optionalAccess', _110 => _110.levels])) && json.labels.levels.length === 5
-                          ? json.labels.levels.map(String) : [...DEFAULT_LABELS.levels],
-                        branches: _nullishCoalesce(_optionalChain([json, 'access', _111 => _111.labels, 'optionalAccess', _112 => _112.branches]), () => ( {})),
-                        familyName: typeof _optionalChain([json, 'access', _113 => _113.labels, 'optionalAccess', _114 => _114.familyName]) === "string" ? json.labels.familyName : "",
-                      },
-                    };
-                  } else {
-                    parsed = parseCsvDataset(text);
-                  }
-                  const errors = parsed.people.length === 0
-                    ? ["File không có người nào; kiểm tra lại mẫu file (xuất một file mẫu để xem)."]
-                    : validateDataset(parsed.people);
-                  setImportPreview({ mode: _nullishCoalesce(mode, () => ( "overwrite")), fileName: file.name, people: parsed.people, labels: parsed.labels, errors });
-                } catch (e12) {
-                  setImportPreview({ mode: _nullishCoalesce(mode, () => ( "overwrite")), fileName: file.name, people: [], labels: DEFAULT_LABELS, errors: ["Không đọc được file này."] });
-                }
-              },
-              onConfirmImport: () => setConfirm({ kind: "import" }),
-              onCancelImport: () => setImportPreview(null),
-              onRestore: () => setConfirm({ kind: "restore" }),}
-            )
-          )
         )
 
         /* Chi tiết người được chọn (chỉ trong giao diện Tìm kiếm) */
         , detail && (
           React.createElement('div', { ref: detailRef,}
           , React.createElement(DetailPanel, {
-            people: people, labels: labels, person: detail, isAdmin: isAdmin, events: events, keywords: keywords, onSaveEvent: saveEvent, onDeleteEvent: deleteEvent, onSaveKeyword: saveKeyword,
+            people: people, labels: labels, person: detail, events: events, keywords: keywords,
             onClose: () => setDetailId(null),
             selectedIndex: selectedIds.indexOf(detail.id),
             onToggleSelect: () => toggleSelect(detail.id),
-            onSelectPerson: setDetailId,
-            onEdit: () => editPerson(detail),
-            onAddSpouse: () => addSpouse(detail),
-            onAddChild: kindOf(detail) === "spouse" ? () => addChildOfSpouse(detail) : () => addChild(detail),
-            onAddStepChild: () => addStepChild(detail),
-            onSupplement: () => supplementAbove(detail),
-            onDelete: () => setConfirm({ kind: "delete", id: detail.id }),
-            onSwapOrder: (a, b) => void swapBirthOrder(a, b),}
+            onSelectPerson: setDetailId,}
           )
           )
         )
@@ -3773,103 +2604,16 @@ function App() {
         )
         )
       )
-      )
 
-      /* Biểu mẫu thêm/sửa */
-      , draft && isAdmin && (
-        React.createElement(PersonForm, {
-          draft: draft, people: people, errors: formErrors, busy: busy,
-          onChange: (person, order, spouseName, childId) => setDraft({
-            ...draft, person,
-            supplementChildId: childId !== undefined ? (childId || undefined) : draft.supplementChildId,
-            supplementChildOrder: childId
-              ? (_nullishCoalesce(_optionalChain([m, 'access', _115 => _115.get, 'call', _116 => _116(childId), 'optionalAccess', _117 => _117.birthOrder]), () => ( 1)))
-              : (_nullishCoalesce(order, () => ( draft.supplementChildOrder))),
-            supplementSpouseName: _nullishCoalesce(spouseName, () => ( draft.supplementSpouseName)),
-          }),
-          onCancel: () => setDraft(null),
-          onSave: () => void saveDraft(),}
-        )
-      )
-      , parentsDraft && isAdmin && (
-        React.createElement(ParentsForm, {
-          draft: parentsDraft, people: people, errors: formErrors, busy: busy,
-          onChange: setParentsDraft,
-          onCancel: () => setParentsDraft(null),
-          onSave: () => void saveParents(),}
-        )
-      )
-      , siblingDraft && isAdmin && (
-        React.createElement(SiblingForm, {
-          draft: siblingDraft, people: people, errors: formErrors, busy: busy,
-          onChange: (person) => setSiblingDraft({ ...siblingDraft, person }),
-          onCancel: () => setSiblingDraft(null),
-          onSave: () => void saveSibling(),}
-        )
-      )
-
-      /* Xác nhận */
-      , confirm && (
-        React.createElement('div', { className: "fixed inset-0 z-50 overflow-y-auto bg-black/45 px-3 pb-6 pt-[max(1rem,var(--safe-area-inset-top))]"       ,}
-          , React.createElement('div', { className: "flex min-h-full items-center justify-center"   ,}
-            , React.createElement('div', { className: "w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl"     ,}
-              , React.createElement('p', { className: "text-base font-semibold leading-relaxed"  ,}
-                , confirm.kind === "delete" && `Xóa hồ sơ ${_nullishCoalesce(_optionalChain([m, 'access', _118 => _118.get, 'call', _119 => _119(confirm.id), 'optionalAccess', _120 => _120.name]), () => ( ""))}? Không khôi phục được.`
-                , confirm.kind === "restore" && "Khôi phục dữ liệu mẫu? Toàn bộ dữ liệu hiện tại sẽ bị ghi đè."
-                , confirm.kind === "import" && (_optionalChain([importPreview, 'optionalAccess', _121 => _121.mode]) === "update" ? `Cập nhật nối tiếp từ file ${_nullishCoalesce(_optionalChain([importPreview, 'optionalAccess', _122 => _122.fileName]), () => ( ""))}: sửa người trùng mã, thêm người mới, giữ nguyên người không có trong file?` : `Nhập file ${_nullishCoalesce(_optionalChain([importPreview, 'optionalAccess', _123 => _123.fileName]), () => ( ""))} và ghi đè toàn bộ dữ liệu hiện tại (${people.length} người) bằng ${_nullishCoalesce(_optionalChain([importPreview, 'optionalAccess', _124 => _124.people, 'access', _125 => _125.length]), () => ( 0))} người trong file?`)
-              )
-              , React.createElement('div', { className: "mt-4 grid grid-cols-2 gap-2"   ,}
-                , React.createElement('button', { type: "button", onClick: () => setConfirm(null), disabled: busy,
-                  className: "min-h-[52px] rounded-lg border-2 border-[var(--line)] bg-white text-base font-bold"      ,}, "Hủy")
-                , React.createElement('button', { type: "button", disabled: busy,
-                  onClick: () => {
-                    if (confirm.kind === "delete") void deletePerson(confirm.id);
-                    else if (confirm.kind === "restore") void restoreSample();
-                    else if (importPreview) {
-                      const preview = importPreview;
-                      setConfirm(null);
-                      setImportPreview(null);
-                      const merged = preview.mode === "update"
-                        ? (() => { const byId = new Map(people.map((p) => [p.id, p])); for (const p of preview.people) byId.set(p.id, { ...p, recordId: _optionalChain([byId, 'access', _126 => _126.get, 'call', _127 => _127(p.id), 'optionalAccess', _128 => _128.recordId]) }); return [...byId.values()]; })()
-                        : preview.people;
-                      void overwriteAll(merged, preview.mode === "update" ? labels : preview.labels, preview.mode === "update" ? `Đã cập nhật nối tiếp từ file ${preview.fileName}.` : `Đã nhập file ${preview.fileName}.`).then(() => {
-                        const first = preview.people.find((p) => kindOf(p) === "blood");
-                        if (first) setRefId(first.id);
-                        setContext({ kind: "full" });
-                        setOptionOpen(false);
-                        setSelectedIds([]);
-                        setDetailId(null);
-                      });
-                    }
-                  },
-                  className: "min-h-[52px] rounded-lg bg-[var(--danger)] text-base font-bold text-white disabled:opacity-60"      ,}
-                  , busy ? "Đang xử lý…" : "Đồng ý"
-                )
-              )
-            )
-          )
-        )
-      )
 
       /* Vùng thông tin dưới cùng: hiện khi nhấn vào ô người nào ở bất kỳ sơ đồ nào */
       , infoPerson && (
         React.createElement(InfoBar, {
-          people: people, person: infoPerson, collapsed: infoCollapsed, events: events, keywords: keywords, onSaveEvent: saveEvent, onDeleteEvent: deleteEvent, onSaveKeyword: saveKeyword, eventSignal: eventSignal, onAddEvent: () => setEventSignal((s) => s + 1),
+          people: people, person: infoPerson, collapsed: infoCollapsed, events: events, keywords: keywords,
           selectedIndex: selectedIds.indexOf(infoPerson.id),
           onToggleCollapse: () => setInfoCollapsed((c) => !c),
           onClose: () => setInfoId(null),
-          onShow: (id) => { setInfoId(id); setInfoCollapsed(false); },
-          isAdmin: isAdmin && screen === "app",
-          onEdit: () => editPerson(infoPerson),
-          onAddSibling: kindOf(infoPerson) === "blood" ? () => openAddSibling(infoPerson) : undefined,
-          onAddParents: kindOf(infoPerson) === "blood" ? () => openAddParents(infoPerson) : undefined,
-          onAddChild: kindOf(infoPerson) === "blood" ? () => addChild(infoPerson)
-            : kindOf(infoPerson) === "spouse" ? () => addChildOfSpouse(infoPerson) : undefined,
-          onAddSpouse: kindOf(infoPerson) === "blood" ? () => addSpouse(infoPerson) : undefined,
-          onAddStepChild: kindOf(infoPerson) === "spouse" ? () => addStepChild(infoPerson) : undefined,
-          onSupplement: kindOf(infoPerson) === "blood" && !infoPerson.bloodParentId
-            ? () => supplementAbove(infoPerson) : undefined,
-          onDelete: () => setConfirm({ kind: "delete", id: infoPerson.id }),}
+          onShow: (id) => { setInfoId(id); setInfoCollapsed(false); },}
         )
       )
     )
@@ -3935,61 +2679,19 @@ function autoEventsFor(people, p) {
   return out;
 }
 function TimelinePanel(props) {
-  const { people, person: p, events, keywords, isAdmin } = props;
+  const { people, person: p, events, keywords } = props;
   const m = mapOf(people);
   const [openState, setOpenState] = useState(false);
   const open = props.open !== undefined ? props.open : openState;
   const setOpen = props.onToggleOpen ? (val) => props.onToggleOpen(val) : setOpenState;
-  const [form, setForm] = useState(null);
-  const [kwQ, setKwQ] = useState("");
-  const [newKwParent, setNewKwParent] = useState("");
-  const [tagQ, setTagQ] = useState("");
   const kwById = new Map(keywords.map((k) => [k.id, k]));
-  const groups = keywords.filter((k) => !k.parentId && !k.hidden);
   const mine = events.filter((e) => e.personId === p.id || (e.tagIds || []).includes(p.id));
   const all = [...autoEventsFor(people, p), ...mine]
     .sort((a, b) => (a.year || 9999) - (b.year || 9999) || (a.month || 0) - (b.month || 0) || (a.day || 0) - (b.day || 0));
-  const places = [...new Set(events.map((e) => e.place).filter(Boolean))];
-  const inp = { width: "100%", minHeight: 44, border: "1px solid var(--line)", borderRadius: 8, padding: "8px 10px", fontSize: 15, background: "#fff" };
-  const lbl = { display: "block", fontWeight: 700, fontSize: 14, margin: "10px 0 4px" };
-  const chip = (on) => ({ border: "1px solid var(--green)", borderRadius: 999, padding: "5px 11px", fontSize: 14,
-    background: on ? "var(--green)" : "#fff", color: on ? "#fff" : "var(--green-dark)", cursor: "pointer", minHeight: 36 });
   const timeLabel = (e) => {
     const q = e.qualifier === "khoang" ? "khoảng " : e.qualifier === "truoc" ? "trước " : e.qualifier === "sau" ? "sau " : "";
     const d = e.day && e.month ? e.day + "/" + e.month + "/" : e.month ? e.month + "/" : "";
     return q + d + (e.year || "?") + (e.calendar === "am" ? " âm lịch" : "");
-  };
-  useEffect(() => { if (props.eventSignal) startForm(null); }, [props.eventSignal]);
-  const startForm = (e) => setForm(e ? { ...e, tagIds: [...(e.tagIds || [])], tagNames: [...(e.tagNames || [])], keywordIds: [...(e.keywordIds || [])] }
-    : { id: "", year: "", month: "", day: "", qualifier: "exact", calendar: "duong", place: "",
-        personId: p.id, tagIds: [], tagNames: [], keywordIds: [], content: "", source: "" });
-  const warnings = [];
-  if (form && form.year) {
-    const main = m.get(form.personId);
-    if (main && main.birth && +form.year < main.birth) warnings.push("Năm sự kiện trước năm sinh của người thực hiện (" + main.birth + ").");
-    if (main && main.death && +form.year > main.death) warnings.push("Năm sự kiện sau năm mất của người thực hiện (" + main.death + ").");
-  }
-  const suggested = form && form.content ? keywords.filter((k) => k.parentId && !k.hidden
-    && !form.keywordIds.includes(k.id)
-    && [k.name, ...(k.synonyms || [])].some((w) => w && normText(form.content).includes(normText(w)))) : [];
-  const save = async () => {
-    if (!form.year || !form.content.trim()) { alert("Cần nhập năm và nội dung sự kiện."); return; }
-    await props.onSaveEvent({ ...form, year: +form.year,
-      month: form.month ? +form.month : undefined, day: form.day ? +form.day : undefined,
-      place: form.place.trim(), content: form.content.trim(), source: (form.source || "").trim() });
-    setForm(null);
-  };
-  const addKeyword = async () => {
-    const name = kwQ.trim(); if (!name) return;
-    const dup = keywords.find((k) => normText(k.name) === normText(name)
-      || (k.synonyms || []).some((s) => normText(s) === normText(name)));
-    if (dup) { alert("Đã có keyword tương tự: " + dup.name); return; }
-    const max = keywords.reduce((a, k) => Math.max(a, parseInt(String(k.id).slice(1)) || 0), 0);
-    const kw = { id: "K" + String(max + 1).padStart(3, "0"), name,
-      parentId: newKwParent || (groups[groups.length - 1] || {}).id || null, synonyms: [], hidden: false };
-    await props.onSaveKeyword(kw);
-    setForm({ ...form, keywordIds: [...form.keywordIds, kw.id] });
-    setKwQ("");
   };
   return React.createElement("div", { style: { marginTop: 12, borderTop: "1px solid var(--line)", paddingTop: 10 } },
     React.createElement("button", { type: "button", onClick: () => setOpen(!open),
@@ -4030,110 +2732,8 @@ function TimelinePanel(props) {
                 (kwById.get(id).parentId && kwById.get(kwById.get(id).parentId)
                   ? kwById.get(kwById.get(id).parentId).name + " › " : "") + kwById.get(id).name) : null)) : null,
             e.source && !e.auto ? React.createElement("div", { style: { color: "var(--muted)", fontSize: 13 } }, "Nguồn: " + e.source) : null,
-            isAdmin && !e.auto ? React.createElement("div", { style: { marginTop: 4 } },
-              React.createElement("button", { type: "button", onClick: () => startForm(e), style: { marginRight: 14, fontWeight: 700, minHeight: 36 } }, "Sửa"),
-              React.createElement("button", { type: "button", style: { fontWeight: 700, color: "var(--danger)", minHeight: 36 },
-                onClick: () => { if (confirm("Xóa sự kiện này?")) props.onDeleteEvent(e); } }, "Xóa")) : null));
-      }),
-      isAdmin && form && React.createElement("div", { style: { position: "fixed", inset: 0, zIndex: 60, overflowY: "auto", background: "rgba(0,0,0,0.45)", padding: "16px 12px 24px" } }, React.createElement("div", { style: { maxWidth: 640, margin: "0 auto", border: "2px solid var(--green)", borderRadius: 12, padding: 14, background: "#fff" } },
-        React.createElement("div", { style: { fontWeight: 800, fontSize: 16 } }, form.id ? "Sửa sự kiện" : "Thêm sự kiện"),
-        React.createElement("label", { style: lbl }, "1. Thời gian"),
-        React.createElement("div", { style: { display: "flex", gap: 6 } },
-          React.createElement("input", { style: inp, inputMode: "numeric", placeholder: "Năm *", value: form.year,
-            onChange: (ev) => setForm({ ...form, year: ev.target.value.replace(/[^0-9]/g, "") }) }),
-          React.createElement("input", { style: inp, inputMode: "numeric", placeholder: "Tháng", value: form.month || "",
-            onChange: (ev) => setForm({ ...form, month: ev.target.value.replace(/[^0-9]/g, "") }) }),
-          React.createElement("input", { style: inp, inputMode: "numeric", placeholder: "Ngày", value: form.day || "",
-            onChange: (ev) => setForm({ ...form, day: ev.target.value.replace(/[^0-9]/g, "") }) })),
-        React.createElement("div", { style: { display: "flex", gap: 6, marginTop: 6 } },
-          React.createElement("select", { style: inp, value: form.qualifier, onChange: (ev) => setForm({ ...form, qualifier: ev.target.value }) },
-            React.createElement("option", { value: "exact" }, "Đúng năm"), React.createElement("option", { value: "khoang" }, "Khoảng"),
-            React.createElement("option", { value: "truoc" }, "Trước"), React.createElement("option", { value: "sau" }, "Sau")),
-          React.createElement("select", { style: inp, value: form.calendar, onChange: (ev) => setForm({ ...form, calendar: ev.target.value }) },
-            React.createElement("option", { value: "duong" }, "Dương lịch"), React.createElement("option", { value: "am" }, "Âm lịch"))),
-        React.createElement("label", { style: lbl }, "2. Địa điểm"),
-        React.createElement("input", { style: inp, list: "gp-places", placeholder: "Làng, xã, tỉnh…", value: form.place,
-          onChange: (ev) => setForm({ ...form, place: ev.target.value }) }),
-        React.createElement("datalist", { id: "gp-places" }, places.map((x) => React.createElement("option", { key: x, value: x }))),
-        React.createElement("label", { style: lbl }, "3. Con người — người thực hiện chính"),
-        React.createElement("select", { style: inp, value: form.personId, onChange: (ev) => setForm({ ...form, personId: ev.target.value }) },
-          people.map((x) => React.createElement("option", { key: x.id, value: x.id }, x.name + (x.birth ? " (" + x.birth + ")" : "")))),
-        React.createElement("label", { style: lbl }, "Tag người liên quan"),
-        React.createElement("input", { style: inp, placeholder: "Tìm người trong họ, hoặc gõ tên người ngoài họ…", value: tagQ, onChange: (ev) => setTagQ(ev.target.value) }),
-        (form.tagNames || []).length > 0 && React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6 } },
-          form.tagNames.map((n) => React.createElement("button", { key: n, type: "button",
-            style: { ...chip(false), borderStyle: "dashed" }, title: "Người ngoài họ — bấm để gỡ tag",
-            onClick: () => setForm({ ...form, tagNames: form.tagNames.filter((x) => x !== n) }) },
-            n + " (ngoài họ) ✕"))),
-        tagQ.trim() && !(form.tagNames || []).some((n) => normText(n) === normText(tagQ))
-          && React.createElement("button", { type: "button",
-            style: { marginTop: 6, minHeight: 42, padding: "0 14px", borderRadius: 8, border: "1px dashed var(--green)", fontWeight: 700, background: "#fff", fontSize: 14 },
-            onClick: () => { setForm({ ...form, tagNames: [...(form.tagNames || []), tagQ.trim()] }); setTagQ(""); } },
-            "+ Tag người ngoài họ: " + tagQ.trim()),
-        tagQ.trim() && [...new Set(events.flatMap((e) => e.tagNames || []))]
-            .filter((n) => normText(n).includes(normText(tagQ)) && !(form.tagNames || []).includes(n)).length > 0
-          && React.createElement("div", { style: { marginTop: 6, fontSize: 14 } }, "Người ngoài họ đã tag trước đây: ",
-            [...new Set(events.flatMap((e) => e.tagNames || []))]
-              .filter((n) => normText(n).includes(normText(tagQ)) && !(form.tagNames || []).includes(n))
-              .map((n) => React.createElement("button", { key: n, type: "button", style: { ...chip(false), borderStyle: "dashed", marginRight: 6 },
-                onClick: () => { setForm({ ...form, tagNames: [...(form.tagNames || []), n] }); setTagQ(""); } }, "+ " + n))),
-        form.tagIds.length > 0 && React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6 } },
-          form.tagIds.filter((id) => m.get(id)).map((id) => React.createElement("button", { key: id, type: "button",
-            style: chip(true), title: "Bấm để gỡ tag",
-            onClick: () => setForm({ ...form, tagIds: form.tagIds.filter((x) => x !== id) }) },
-            m.get(id).name + " ✕"))),
-        tagQ.trim() && React.createElement("div", { style: { maxHeight: 150, overflowY: "auto", marginTop: 4 } },
-          people.filter((x) => x.id !== form.personId && normText(x.name).includes(normText(tagQ)))
-            .slice(0, 30).map((x) => React.createElement("label", { key: x.id,
-              style: { display: "flex", gap: 8, alignItems: "center", minHeight: 38, fontSize: 15 } },
-              React.createElement("input", { type: "checkbox", checked: form.tagIds.includes(x.id),
-                onChange: (ev) => setForm({ ...form, tagIds: ev.target.checked
-                  ? [...form.tagIds, x.id] : form.tagIds.filter((id) => id !== x.id) }) }),
-              x.name + (x.birth ? " (" + x.birth + ")" : "")))),
-        React.createElement("label", { style: lbl }, "4. Nội dung"),
-        React.createElement("textarea", { style: { ...inp, minHeight: 70 }, placeholder: "Kể sự kiện trong một hai câu *", value: form.content,
-          onChange: (ev) => setForm({ ...form, content: ev.target.value }) }),
-        suggested.length > 0 && React.createElement("div", { style: { marginTop: 6, fontSize: 14 } }, "Gợi ý keyword: ",
-          suggested.map((k) => React.createElement("button", { key: k.id, type: "button", style: { ...chip(false), marginRight: 6 },
-            onClick: () => setForm({ ...form, keywordIds: [...form.keywordIds, k.id] }) }, "+ " + k.name))),
-        React.createElement("label", { style: lbl }, "Keyword"),
-        form.keywordIds.length > 0 && React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 6 } },
-          form.keywordIds.map((id) => kwById.get(id) ? React.createElement("button", { key: id, type: "button", style: chip(true),
-            title: "Bấm để bỏ", onClick: () => setForm({ ...form, keywordIds: form.keywordIds.filter((x) => x !== id) }) },
-            (kwById.get(id).parentId && kwById.get(kwById.get(id).parentId) ? kwById.get(kwById.get(id).parentId).name + " › " : "") + kwById.get(id).name + " ✕") : null)),
-        React.createElement("input", { style: inp, placeholder: "Gõ vài chữ để tìm keyword trong từ điển…", value: kwQ,
-          onChange: (ev) => setKwQ(ev.target.value) }),
-        (() => {
-          const q = normText(kwQ.trim());
-          if (!q) return React.createElement("p", { style: { fontSize: 13, color: "var(--muted)", marginTop: 4 } },
-            "Gõ để hiện gợi ý, không liệt kê toàn bộ từ điển.");
-          const hits = keywords.filter((k) => k.parentId && !k.hidden && !form.keywordIds.includes(k.id)
-            && [k.name, ...(k.synonyms || [])].some((w) => normText(w).includes(q))).slice(0, 8);
-          const exact = keywords.some((k) => normText(k.name) === q
-            || (k.synonyms || []).some((s) => normText(s) === q));
-          return React.createElement("div", { style: { marginTop: 6 } },
-            hits.length > 0 && React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: 6 } },
-              hits.map((k) => React.createElement("button", { key: k.id, type: "button", style: chip(false),
-                onClick: () => { setForm({ ...form, keywordIds: [...form.keywordIds, k.id] }); setKwQ(""); } },
-                (kwById.get(k.parentId) ? kwById.get(k.parentId).name + " › " : "") + k.name))),
-            !exact && React.createElement("div", { style: { marginTop: 8, background: "var(--note-bg)", borderRadius: 8, padding: "8px 10px", fontSize: 14, lineHeight: 1.45 } },
-              "💡 “" + kwQ.trim() + "” chưa có trong từ điển. Nếu đây là từ sẽ còn dùng lại, ghi vào từ điển rồi dùng luôn cho sự kiện này:",
-              React.createElement("div", { style: { display: "flex", gap: 6, marginTop: 6 } },
-                React.createElement("select", { style: inp, value: newKwParent, onChange: (ev) => setNewKwParent(ev.target.value) },
-                  React.createElement("option", { value: "" }, "Chọn nhóm cha…"),
-                  groups.map((g) => React.createElement("option", { key: g.id, value: g.id }, g.name))),
-                React.createElement("button", { type: "button", onClick: addKeyword,
-                  style: { flex: "0 0 auto", minHeight: 44, padding: "0 14px", borderRadius: 8, border: "2px solid var(--green)", fontWeight: 800, background: "#fff" } },
-                  "Ghi vào từ điển"))));
-        })(),
-        React.createElement("label", { style: lbl }, "Nguồn (ai kể, giấy tờ nào)"),
-        React.createElement("input", { style: inp, value: form.source || "", onChange: (ev) => setForm({ ...form, source: ev.target.value }) }),
-        warnings.map((w, i) => React.createElement("p", { key: i, style: { color: "var(--danger)", fontWeight: 700, fontSize: 14, marginTop: 8 } }, "⚠ " + w)),
-        React.createElement("div", { style: { display: "flex", gap: 8, marginTop: 12 } },
-          React.createElement("button", { type: "button", onClick: save,
-            style: { flex: 1, minHeight: 50, borderRadius: 8, background: "var(--green)", color: "#fff", fontWeight: 800, fontSize: 16 } }, "Lưu sự kiện"),
-          React.createElement("button", { type: "button", onClick: () => setForm(null),
-            style: { flex: 1, minHeight: 50, borderRadius: 8, border: "1px solid var(--line)", fontWeight: 700, fontSize: 16, background: "#fff" } }, "Hủy"))))));
+            null));
+      })));
 }
 
 function InfoBar(props
@@ -4187,12 +2787,6 @@ function InfoBar(props
               )
             )
           )
-          , props.isAdmin && props.onEdit && (
-            React.createElement('button', { type: "button", onClick: props.onEdit,
-              className: "mt-1.5 inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border-2 border-[var(--line)] bg-white px-3 text-[14px] font-semibold" ,}
-              , React.createElement(Pencil, { size: 15,} ), " Sửa thông tin"
-            )
-          )
           )
           , React.createElement('span', { className: "hidden shrink-0 text-sm text-[var(--muted)] sm:block", style: { marginRight: "44px" } }, years(p))
           , React.createElement('button', { type: "button", onClick: props.onClose, 'aria-label': "Đóng vùng thông tin",
@@ -4200,53 +2794,13 @@ function InfoBar(props
         )
         , !props.collapsed && (
           React.createElement('div', { className: "max-h-[44vh] overflow-y-auto pb-3"  ,}
-            , !props.isAdmin && React.createElement('div', { className: "mb-2.5 flex flex-wrap gap-2"   ,}
+            , React.createElement('div', { className: "mb-2.5 flex flex-wrap gap-2"   ,}
                 , React.createElement('button', { type: "button",
-                    onClick: () => { if (window.__openSuggest) window.__openSuggest(p.name, people.map((x) => x.name)); },
+                    onClick: () => { if (window.__openSuggest) window.__openSuggest(p.name, people.map((x) => x.name), { birth: p.birth, death: p.death, gioAm: p.gioAm }); },
                     className: "inline-flex min-h-[48px] items-center gap-1.5 rounded-lg border-2 border-[var(--green)] bg-white px-3.5 text-[15px] font-bold text-[var(--green-dark)]"           ,}
                     , "💬 Đề xuất"
                   )
               )
-            , props.isAdmin && (
-              React.createElement('div', { className: "mb-2.5 flex flex-wrap gap-2"   ,}
-                , props.onAddEvent && (
-                  React.createElement('button', { type: "button", onClick: () => { setTimelineOpen(true); props.onAddEvent(); },
-                    className: "inline-flex min-h-[48px] items-center gap-1.5 rounded-lg border-2 border-[var(--line)] bg-white px-3.5 text-[15px] font-semibold"            ,}
-                    , React.createElement(Plus, { size: 16,} ), " Thêm sự kiện"
-                  )
-                )
-                , props.onAddChild && (
-                  React.createElement('button', { type: "button", onClick: props.onAddChild,
-                    className: "inline-flex min-h-[48px] items-center gap-1.5 rounded-lg border-2 border-[var(--line)] bg-white px-3.5 text-[15px] font-semibold"           ,}
-                    , React.createElement(Plus, { size: 16,} ), " Thêm con"
-                  )
-                )
-                , props.onAddSpouse && (
-                  React.createElement('button', { type: "button", onClick: props.onAddSpouse,
-                    className: "inline-flex min-h-[48px] items-center gap-1.5 rounded-lg border-2 border-[var(--line)] bg-white px-3.5 text-[15px] font-semibold"          ,}
-                    , React.createElement(Heart, { size: 16, className: "text-[var(--green)]",} ), " Thêm vợ/chồng"
-                  )
-                )
-                , props.onAddSibling && (
-                  React.createElement('button', { type: "button", onClick: props.onAddSibling,
-                    className: "inline-flex min-h-[48px] items-center gap-1.5 rounded-lg border-2 border-[var(--line)] bg-white px-3.5 text-[15px] font-semibold"          ,}
-                    , React.createElement(Users, { size: 16, className: "text-[var(--green)]",} ), " Thêm anh, chị, em"
-                  )
-                )
-                , props.onAddParents && (
-                  React.createElement('button', { type: "button", onClick: props.onAddParents,
-                    className: "inline-flex min-h-[48px] items-center gap-1.5 rounded-lg border-2 border-[var(--line)] bg-white px-3.5 text-[15px] font-semibold"          ,}
-                    , React.createElement(ArrowUp, { size: 16,} ), " Thêm cha, mẹ"
-                  )
-                )
-                , props.onDelete && (
-                  React.createElement('button', { type: "button", onClick: props.onDelete,
-                    className: "inline-flex min-h-[48px] items-center gap-1.5 rounded-lg border-2 border-[var(--danger)] bg-white px-3.5 text-[15px] font-semibold text-[var(--danger)]"           ,}
-                    , React.createElement(Trash2, { size: 16,} ), " Xóa người"
-                  )
-                )
-              )
-            )
             , React.createElement('dl', { className: "grid gap-x-6 gap-y-1.5 text-[15px] leading-relaxed sm:grid-cols-2"     ,}
               , React.createElement('div', null, React.createElement('dt', { className: "inline font-bold" ,}, "Năm sinh: "  ), React.createElement('dd', { className: "inline",}, _nullishCoalesce(p.birth, () => ( "—"))))
               , React.createElement('div', null, React.createElement('dt', { className: "inline font-bold" ,}, "Năm mất: "  ), React.createElement('dd', { className: "inline",}, _nullishCoalesce(p.death, () => ( "—"))))
@@ -4296,7 +2850,7 @@ function InfoBar(props
                 , React.createElement('strong', null, "Ghi chú:" ), " " , p.note
               )
             )
-            , React.createElement(TimelinePanel, { people: people, person: p, events: props.events || [], keywords: props.keywords || [], isAdmin: props.isAdmin, onSelectPerson: props.onShow, onSaveEvent: props.onSaveEvent, onDeleteEvent: props.onDeleteEvent, onSaveKeyword: props.onSaveKeyword, eventSignal: props.eventSignal, open: timelineOpen, onToggleOpen: setTimelineOpen })
+            , React.createElement(TimelinePanel, { people: people, person: p, events: props.events || [], keywords: props.keywords || [], onSelectPerson: props.onShow, open: timelineOpen, onToggleOpen: setTimelineOpen })
           )
         )
       )
@@ -4365,7 +2919,7 @@ function DetailPanel(props
           , React.createElement('span', null, React.createElement('strong', null, "Ghi chú:" ), " " , p.note)
         )
       )
-      , React.createElement(TimelinePanel, { people: people, person: p, events: props.events || [], keywords: props.keywords || [], isAdmin: props.isAdmin, onSelectPerson: props.onSelectPerson, onSaveEvent: props.onSaveEvent, onDeleteEvent: props.onDeleteEvent, onSaveKeyword: props.onSaveKeyword })
+      , React.createElement(TimelinePanel, { people: people, person: p, events: props.events || [], keywords: props.keywords || [], onSelectPerson: props.onSelectPerson })
       , spouses.length > 0 && (
         React.createElement('div', { className: "mt-2 text-[15px]" ,}, React.createElement('span', { className: "font-semibold",}, "Vợ/chồng:")
           , spouses.map((s) => linkBtn(s, spouseRole(people, s)))
@@ -4378,17 +2932,6 @@ function DetailPanel(props
             , kids.map((k, i) => (
               React.createElement('li', { key: k.id, className: "flex flex-wrap items-center gap-1.5"   ,}
                 , linkBtn(k, k.adopted ? "con nuôi" : undefined)
-                , props.isAdmin && (
-                  React.createElement(React.Fragment, null
-                    , React.createElement('button', { type: "button", 'aria-label': `Đưa ${k.name} lên trước`, disabled: i === 0,
-                      onClick: () => props.onSwapOrder(k, kids[i - 1]),
-                      className: "rounded-md border border-[var(--line)] p-1.5 disabled:opacity-35"    ,}, React.createElement(ArrowUp, { size: 16,} ))
-                    , React.createElement('button', { type: "button", 'aria-label': `Đưa ${k.name} xuống sau`, disabled: i === kids.length - 1,
-                      onClick: () => props.onSwapOrder(k, kids[i + 1]),
-                      className: "rounded-md border border-[var(--line)] p-1.5 disabled:opacity-35"    ,}, React.createElement(ArrowDown, { size: 16,} ))
-                    , React.createElement('span', { className: "text-sm text-[var(--muted)]" ,}, "thứ tự "  , _nullishCoalesce(k.birthOrder, () => ( "—")))
-                  )
-                )
               )
             ))
           )
@@ -4405,30 +2948,6 @@ function DetailPanel(props
           className: "inline-flex min-h-[50px] items-center gap-1.5 rounded-lg bg-[var(--green)] px-4 text-base font-bold text-white"         ,}
           , React.createElement(Crosshair, { size: 18,} )
           , props.selectedIndex >= 0 ? `Đã chọn số ${props.selectedIndex + 1} — bấm để bỏ chọn` : "Chọn để tra cứu"
-        )
-        , props.isAdmin && (
-          React.createElement(React.Fragment, null
-            , React.createElement('button', { type: "button", onClick: props.onEdit,
-              className: "inline-flex min-h-[50px] items-center gap-1.5 rounded-lg border-2 border-[var(--green)] bg-white px-4 text-base font-bold text-[var(--green-dark)]"           ,}
-              , React.createElement(Pencil, { size: 17,} ), " Sửa hồ sơ"
-            )
-            , kind !== "step" && (
-              React.createElement(React.Fragment, null
-                , kind === "blood" && React.createElement('button', { type: "button", onClick: props.onAddSpouse,
-                  className: "inline-flex min-h-[50px] items-center gap-1.5 rounded-lg border border-[var(--line)] bg-white px-3.5 text-base font-semibold"          ,}
-                  , React.createElement(Heart, { size: 17, className: "text-[var(--green)]",} ), " Thêm vợ/chồng"
-                )
-                , React.createElement('button', { type: "button", onClick: props.onAddChild,
-                  className: "inline-flex min-h-[50px] items-center gap-1.5 rounded-lg border border-[var(--line)] bg-white px-3.5 text-base font-semibold"          ,}
-                  , React.createElement(Plus, { size: 17,} ), " Thêm con"
-                )
-              )
-            )
-            , React.createElement('button', { type: "button", onClick: props.onDelete,
-              className: "inline-flex min-h-[50px] items-center gap-1.5 rounded-lg border border-[var(--danger)] bg-white px-3.5 text-base font-semibold text-[var(--danger)]"           ,}
-              , React.createElement(Trash2, { size: 17,} ), " Xóa"
-            )
-          )
         )
       )
     )
@@ -5421,781 +3940,6 @@ function computeFiveGen(people, a, b, shift = 0) {
   };
 }
 
-/* ================= KIỂM TRA DỮ LIỆU (khu quản phả) ================= */
-
-function checkData(people) {
-  const errs = [];
-  const m = mapOf(people);
-  // Trùng tên và năm sinh
-  const seenName = new Map();
-  for (const p of people) {
-    if (!p.birth) continue;
-    const key = `${normalize(p.name)}|${p.birth}`;
-    const prev = seenName.get(key);
-    if (prev) errs.push(`Trùng tên và năm sinh: ${prev.name} và ${p.name} đều sinh ${p.birth} — kiểm tra có phải cùng một người không.`);
-    else seenName.set(key, p);
-  }
-  // Con sinh trước hoặc quá gần năm sinh cha mẹ (kém dưới 15 tuổi)
-  for (const p of people) {
-    if (kindOf(p) !== "blood" || !p.birth) continue;
-    for (const parentId of [p.bloodParentId, p.otherParentId]) {
-      if (!parentId) continue;
-      const parent = m.get(parentId);
-      if (!_optionalChain([parent, 'optionalAccess', _145 => _145.birth])) continue;
-      const diff = p.birth - parent.birth;
-      if (diff < 0)
-        errs.push(`Năm sinh cha/mẹ ${parent.name} (${parent.birth}) không trước năm sinh con ${p.name} (${p.birth}) ít nhất 15 năm — con sinh trước cả cha/mẹ, kiểm tra lại năm sinh.`);
-      else if (diff < 15)
-        errs.push(`Năm sinh cha/mẹ ${parent.name} (${parent.birth}) không trước năm sinh con ${p.name} (${p.birth}) ít nhất 15 năm — chỉ cách ${diff} năm, kiểm tra lại năm sinh.`);
-    }
-  }
-  // Trùng thứ tự sinh trong anh chị em
-  const byParent = new Map();
-  for (const p of people) {
-    if (kindOf(p) === "blood" && p.bloodParentId)
-      byParent.set(p.bloodParentId, [...(_nullishCoalesce(byParent.get(p.bloodParentId), () => ( []))), p]);
-  }
-  for (const [parentId, kids] of byParent) {
-    const seenOrder = new Map();
-    for (const k of kids) {
-      if (!k.birthOrder) {
-        errs.push(`${k.name} chưa có thứ tự sinh trong anh chị em.`);
-        continue;
-      }
-      const orderKey = (k.otherParentId || "") + "|" + k.birthOrder;
-      const prev = seenOrder.get(orderKey);
-      if (prev) errs.push(`Trùng thứ tự sinh ${k.birthOrder}: ${prev.name} và ${k.name} (cùng một bà mẹ, con của ${_nullishCoalesce(_optionalChain([m, 'access', _146 => _146.get, 'call', _147 => _147(parentId), 'optionalAccess', _148 => _148.name]), () => ( parentId))}).`);
-      else seenOrder.set(orderKey, k);
-    }
-  }
-  // Trùng thứ tự vợ/chồng
-  const byPartner = new Map();
-  for (const p of people) {
-    if (kindOf(p) === "spouse" && p.spouseOfId)
-      byPartner.set(p.spouseOfId, [...(_nullishCoalesce(byPartner.get(p.spouseOfId), () => ( []))), p]);
-  }
-  for (const [partnerId, spouses] of byPartner) {
-    const seenOrder = new Map();
-    for (const s of spouses) {
-      const order = _nullishCoalesce(s.spouseOrder, () => ( 1));
-      const prev = seenOrder.get(order);
-      if (prev) errs.push(`Trùng thứ tự vợ/chồng ${LETTERS[order - 1]} của ${_nullishCoalesce(_optionalChain([m, 'access', _149 => _149.get, 'call', _150 => _150(partnerId), 'optionalAccess', _151 => _151.name]), () => ( partnerId))}: ${prev.name} và ${s.name}.`);
-      else seenOrder.set(order, s);
-    }
-  }
-  // Người không nối vào cây: liên kết trỏ tới hồ sơ không có, hoặc đứng một mình
-  for (const p of people) {
-    if (p.bloodParentId && !m.has(p.bloodParentId))
-      errs.push(`${p.name} không nối vào cây: cha/mẹ huyết thống (${p.bloodParentId}) không có trong dữ liệu.`);
-    if (p.otherParentId && !m.has(p.otherParentId))
-      errs.push(`${p.name}: cha/mẹ còn lại (${p.otherParentId}) không có trong dữ liệu.`);
-    if (kindOf(p) === "spouse" && (!p.spouseOfId || !m.has(p.spouseOfId) || kindOf(m.get(p.spouseOfId)) !== "blood"))
-      errs.push(`${p.name} không nối vào cây: chưa gắn đúng với người trong họ.`);
-    if (kindOf(p) === "step" && (!p.stepParentId || !m.has(p.stepParentId) || kindOf(m.get(p.stepParentId)) !== "spouse"))
-      errs.push(`${p.name} không nối vào cây: con riêng chưa gắn đúng với hồ sơ vợ/chồng.`);
-    if (kindOf(p) === "blood" && !p.bloodParentId && people.length > 1
-      && spousesOf(people, p.id).length === 0 && childrenOf(people, p.id).length === 0
-      && siblingGroup(people, p).length <= 1)
-      errs.push(`${p.name} không nối vào cây: không có cha mẹ, vợ/chồng hay con trong dữ liệu.`);
-    if (p.siblingOfId && (!m.has(p.siblingOfId) || kindOf(m.get(p.siblingOfId)) !== "blood"))
-      errs.push(`${p.name} không nối vào cây: anh/chị/em liên kết (${p.siblingOfId}) không có trong dữ liệu.`);
-  }
-  // Nhiều nhóm đầu nhánh tách riêng (anh chị em cùng nhóm tính là một nhóm):
-  // nhánh mới thêm có thể đang là ô rời không liên hệ
-  const roots = people.filter((p) => kindOf(p) === "blood" && !p.bloodParentId);
-  const rootGroups = new Map();
-  for (const r of roots) {
-    const group = siblingGroup(people, r);
-    rootGroups.set(group.map((x) => x.id).sort().join(","), group);
-  }
-  if (rootGroups.size > 1)
-    errs.push(`Có ${rootGroups.size} nhóm đầu nhánh tách riêng không nối với nhau trên sơ đồ: ${[...rootGroups.values()].map((g) => g.map((r) => r.name).join(" + ")).join("; ")}. Nếu một người trong số này vừa thêm để nằm phía trên đầu nhánh cũ, hãy sửa hồ sơ người đầu nhánh cũ và chọn người mới ở mục "Cha/mẹ huyết thống" để nối lại.`);
-  // Thiếu thông tin cơ bản
-  for (const p of people) {
-    if (!p.birth) errs.push(`Thiếu năm sinh: ${p.name}.`);
-    if (p.death && !p.gioAm) errs.push(`Thiếu ngày giỗ âm lịch: ${p.name} (mất ${p.death}).`);
-  }
-  return errs;
-}
-
-/* ================= QUẢN TRỊ ================= */
-
-
-/* ===== Đề xuất mới qua Apps Script (Cách 2: mã bí mật, không xuất bản Sheet) ===== */
-const PROPOSAL_API_URL = "";
-const PROPOSAL_API_SECRET = "";
-function proposalApiConfigured(){return /^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(PROPOSAL_API_URL);}
-function fetchProposalCount(done){
-  if(!proposalApiConfigured()){done(null);return;}
-  const cb="__gpProposalCb"+Date.now();
-  const sc=document.createElement("script");
-  const timer=setTimeout(()=>{cleanup();done(null);},12000);
-  function cleanup(){clearTimeout(timer);try{delete window[cb];}catch(e){window[cb]=undefined;}sc.remove();}
-  window[cb]=(data)=>{cleanup();done(data&&data.ok?data:null);};
-  sc.onerror=()=>{cleanup();done(null);};
-  sc.src=PROPOSAL_API_URL+"?key="+encodeURIComponent(PROPOSAL_API_SECRET)+"&callback="+cb+"&t="+Date.now();
-  document.head.appendChild(sc);
-}
-function markProposalsSeen(){
-  if(!proposalApiConfigured())return;
-  try{
-    const body=new URLSearchParams({key:PROPOSAL_API_SECRET,action:"markSeen"});
-    if(navigator.sendBeacon&&navigator.sendBeacon(PROPOSAL_API_URL,body))return;
-    fetch(PROPOSAL_API_URL,{method:"POST",mode:"no-cors",body:body}).catch(()=>{});
-  }catch(e){}
-}
-
-function AdminView(props
-
-
-
-
-
-
-
-
-) {
-  const { people, labels } = props;
-  const [q, setQ] = useState("");
-  const [showCheck, setShowCheck] = useState(false);
-  const [proposalNew, setProposalNew] = useState(null);
-  useEffect(() => { let alive = true; fetchProposalCount((d) => { if (alive) setProposalNew(d ? d.new : null); }); return () => { alive = false; }; }, []);
-  const checkResults = showCheck ? checkData(people) : [];
-  const m = mapOf(people);
-  const filtered = people.filter((p) =>
-    !q.trim() || normalize(p.name).includes(normalize(q)) || p.id.toLowerCase().includes(q.trim().toLowerCase()));
-  const branchHeads = people.filter((p) =>
-    kindOf(p) === "blood" && (bloodDepth(people, p) === 2 || labels.branches[p.id]));
-  const preview = props.importPreview;
-  const previewGens = preview && preview.people.length
-    ? Math.max(...preview.people.filter((p) => kindOf(p) === "blood").map((p) => bloodDepth(preview.people, p)), 0)
-    : 0;
-
-  const bigBtn = "inline-flex min-h-[52px] items-center gap-2 rounded-lg border border-[var(--line)] bg-white px-4 text-base font-semibold";
-
-  return (
-    React.createElement('div', { className: "space-y-4",}
-      /* Kiểm tra dữ liệu */
-      , React.createElement('section', { className: "rounded-2xl border border-[var(--line)] bg-white p-4"    ,}
-        , React.createElement('div', { className: "flex flex-wrap items-center justify-between gap-2"    ,}
-          , React.createElement('h2', { className: "text-lg font-extrabold text-[var(--green-dark)]"  ,}, "Khu quản phả"  )
-          , React.createElement('button', { type: "button", onClick: () => setShowCheck((v) => !v), 'aria-expanded': showCheck,
-            className: "inline-flex min-h-[52px] items-center gap-1.5 rounded-lg bg-[var(--green)] px-4 text-base font-bold text-white"         ,}
-            , React.createElement(Search, { size: 18,} ), " " , showCheck ? "Ẩn kết quả kiểm tra" : "Kiểm tra dữ liệu"
-          )
-           , React.createElement('button', { type: "button", onClick: () => { if (window.__viewProposals) window.__viewProposals(); markProposalsSeen(); setProposalNew(0); },
-             className: "inline-flex min-h-[52px] items-center gap-1.5 rounded-lg border-2 border-[var(--green)] bg-white px-4 text-base font-bold text-[var(--green-dark)]"         ,}
-             , "📥 Xem đề xuất" + (proposalNew === null ? "" : " (" + proposalNew + " mới)")
-           )
-        )
-        , React.createElement('p', { className: "mt-1 text-[15px] leading-relaxed text-[var(--muted)]"   ,}, "Liệt kê lỗi/thiếu: con sinh trước hoặc quá gần năm sinh cha mẹ, trùng tên và năm sinh, người không nối vào cây, trùng thứ tự sinh, trùng thứ tự vợ/chồng, thiếu năm sinh/ngày giỗ."
-
-
-        )
-        , showCheck && (
-          checkResults.length === 0 ? (
-            React.createElement('p', { className: "mt-2 rounded-lg bg-[var(--note-bg)] px-3 py-2.5 text-[15px] font-medium"      ,}, "Không thấy lỗi hay chỗ thiếu nào trong "
-                      , people.length, " hồ sơ."
-            )
-          ) : (
-            React.createElement(React.Fragment, null
-              , React.createElement('p', { className: "mt-2 text-[15px] font-bold"  ,}, "Có " , checkResults.length, " chỗ cần xem lại:"    )
-              , React.createElement('ul', { className: "mt-1.5 max-h-[380px] list-disc space-y-1.5 overflow-y-auto rounded-lg bg-[#fbeae7] px-6 py-3 text-[15px] font-medium leading-relaxed text-[var(--danger)]"            ,}
-                , checkResults.map((e, i) => React.createElement('li', { key: i,}, e))
-              )
-            )
-          )
-        )
-      )
-
-      /* Bảng định danh */
-      , React.createElement('section', { className: "rounded-2xl border border-[var(--line)] bg-white p-4"    ,}
-        , React.createElement('h2', { className: "text-lg font-extrabold text-[var(--green-dark)]"  ,}, "Bảng định danh tùy chỉnh"    )
-        , React.createElement('p', { className: "mt-1 text-[15px] leading-relaxed text-[var(--muted)]"   ,}, "Tên bậc theo vị trí so với người gốc (B+2 … B-2) và tên chi/phái gắn theo người đầu nhánh. Sửa chữ là hiển thị đổi ngay; bấm Lưu để giữ bền."
-
-
-        )
-        , React.createElement('h3', { className: "mt-3 text-[15px] font-bold"  ,}, "Tên bậc" )
-        , React.createElement('div', { className: "mt-1.5 grid gap-2 sm:grid-cols-2"   ,}
-          , labels.levels.map((v, i) => (
-            React.createElement('label', { key: i, className: "flex items-center gap-2"  ,}
-              , React.createElement('span', { className: "code-font w-12 shrink-0 text-[15px] font-bold text-[var(--green)]"     ,}, LEVEL_KEYS[i])
-              , React.createElement('input', { 'aria-label': `Tên bậc ${LEVEL_KEYS[i]}`, value: v,
-                onChange: (e) => {
-                  const levels = [...labels.levels];
-                  levels[i] = e.target.value;
-                  props.setLabels({ ...labels, levels });
-                },
-                className: "min-h-[48px] min-w-0 flex-1 rounded-lg border border-[var(--line)] px-3 py-2 text-base"        ,} )
-            )
-          ))
-        )
-        , React.createElement('h3', { className: "mt-4 text-[15px] font-bold"  ,}, "Tên chi/phái theo người đầu nhánh"     )
-        , branchHeads.length === 0 && React.createElement('p', { className: "mt-1 text-[15px] text-[var(--muted)]"  ,}, "Chưa có người ở đời 2 để gắn tên chi."         )
-        , React.createElement('div', { className: "mt-1.5 grid gap-2 sm:grid-cols-2"   ,}
-          , branchHeads.map((p) => (
-            React.createElement('label', { key: p.id, className: "block",}
-              , React.createElement('span', { className: "mb-1 block text-sm text-[var(--muted)]"   ,}, codeName(people, p))
-              , React.createElement('input', { 'aria-label': `Tên chi của ${p.name}`, value: _nullishCoalesce(labels.branches[p.id], () => ( "")),
-                placeholder: "Ví dụ: Chi bác cả"    ,
-                onChange: (e) => props.setLabels({
-                  ...labels,
-                  branches: { ...labels.branches, [p.id]: e.target.value },
-                }),
-                className: "min-h-[48px] w-full rounded-lg border border-[var(--line)] px-3 py-2 text-base placeholder:text-[var(--muted)]"        ,} )
-            )
-          ))
-        )
-        , React.createElement('div', { className: "mt-3 flex flex-wrap items-center gap-2"    ,}
-          , React.createElement('button', { type: "button", onClick: props.onSaveLabels, disabled: props.busy,
-            className: "inline-flex min-h-[52px] items-center gap-1.5 rounded-lg bg-[var(--green)] px-4 text-base font-bold text-white disabled:opacity-60"          ,}
-            , React.createElement(Save, { size: 18,} ), " Lưu bảng định danh"
-          )
-          , props.labelsDirty && React.createElement('span', { className: "text-[15px] text-[var(--muted)]" ,}, "Đã sửa, chưa lưu."   )
-        )
-      )
-
-      /* Xuất / nhập / sao lưu */
-      , React.createElement('section', { className: "rounded-2xl border border-[var(--line)] bg-white p-4"    ,}
-        , React.createElement('h2', { className: "text-lg font-extrabold text-[var(--green-dark)]"  ,}, "Xuất, nhập và sao lưu"    )
-        , React.createElement('p', { className: "mt-1 text-[15px] leading-relaxed text-[var(--muted)]"   ,}, "Môi trường này không có thư viện Excel nên dùng file CSV tương đương (mở và sửa bằng Excel), gồm các mục như các sheet: huyết thống, hôn nhân, con riêng, ghi chú, bảng định danh, kèm cột mã cây sinh ra để đọc. Nhập lại đúng mẫu file đó qua một cửa duy nhất dưới đây."
-
-
-
-        )
-        , React.createElement('div', { className: "mt-3 flex flex-wrap gap-2"   ,}
-          , React.createElement('button', { type: "button", onClick: props.onExportCsv, className: bigBtn,}
-            , React.createElement(Download, { size: 18,} ), " Xuất gia-pha.csv"
-          )
-          , React.createElement('button', { type: "button", onClick: props.onExportData, className: bigBtn,}
-            , React.createElement(Download, { size: 18,} ), " Xuất dulieu.json (bản chạy)"
-          )
-          , React.createElement('button', { type: "button", onClick: props.onExportDataJs, className: bigBtn,}
-            , React.createElement(Download, { size: 18,} ), " Xuất dulieu.js (tự nạp trên máy)"
-          )
-          , React.createElement('button', { type: "button", onClick: props.onBackup, className: bigBtn,}
-            , React.createElement(Download, { size: 18,} ), " Tải bản sao lưu theo ngày"
-          )
-          , React.createElement('label', { className: `${bigBtn} cursor-pointer`,}
-            , React.createElement(Upload, { size: 18,} ), " Nạp dulieu.json / CSV / sao lưu"
-            , React.createElement('input', { type: "file", accept: ".csv,.json,text/csv,application/json", className: "hidden",
-              'aria-label': "Chọn file để nhập"   ,
-              onChange: (e) => {
-                const f = _optionalChain([e, 'access', _155 => _155.target, 'access', _156 => _156.files, 'optionalAccess', _157 => _157[0]]);
-                if (f) props.onPickFile(f);
-                e.target.value = "";
-              },} )
-          )
-          , React.createElement('label', { className: `${bigBtn} cursor-pointer`,}
-            , React.createElement(Upload, { size: 18,} ), " Cập nhật từ Excel"
-            , React.createElement('input', { type: "file", accept: ".csv,.json,text/csv,application/json", className: "hidden",
-              'aria-label': "Chọn file Excel để cập nhật nối tiếp"       ,
-              onChange: (e) => {
-                const f = _optionalChain([e, 'access', _158 => _158.target, 'access', _159 => _159.files, 'optionalAccess', _160 => _160[0]]);
-                if (f) props.onPickFile(f, "update");
-                e.target.value = "";
-              },} )
-          )
-          , React.createElement('button', { type: "button", onClick: props.onRestore,
-            className: "inline-flex min-h-[52px] items-center gap-2 rounded-lg border border-[var(--danger)] bg-white px-4 text-base font-semibold text-[var(--danger)]"           ,}
-            , React.createElement(RotateCcw, { size: 18,} ), " Khôi phục dữ liệu mẫu"
-          )
-        )
-
-        , preview && (
-          React.createElement('div', { className: "mt-3 rounded-xl border border-[var(--green)] bg-[var(--surface-2)] p-3.5"     ,}
-            , React.createElement('p', { className: "text-base font-bold" ,}, "Xem trước file "   , preview.fileName)
-            , React.createElement('p', { className: "mt-1 text-[15px] leading-relaxed"  ,}
-              , preview.people.length, " người ("
-              , preview.people.filter((p) => kindOf(p) === "blood").length, " huyết thống,"  , " "
-              , preview.people.filter((p) => kindOf(p) === "spouse").length, " vợ/chồng," , " "
-              , preview.people.filter((p) => kindOf(p) === "step").length, " con riêng)"
-              , previewGens ? ` · ${previewGens} đời` : "", "."
-              , preview.mode === "update" ? `Cập nhật nối tiếp: người trùng mã nội bộ sẽ được sửa theo file, người mới sẽ được thêm, người không có trong file vẫn giữ nguyên (hiện có ${people.length} người).` : `Dữ liệu hiện tại có ${people.length} người và sẽ bị ghi đè nếu đồng ý nhập.`
-            )
-            , preview.errors.length > 0 ? (
-              React.createElement('ul', { className: "mt-2 list-disc space-y-1 pl-5 text-[15px] font-medium text-[var(--danger)]"      ,}
-                , preview.errors.map((e, i) => React.createElement('li', { key: i,}, e))
-              )
-            ) : (
-              React.createElement('p', { className: "mt-1 text-[15px] font-medium text-[var(--green-dark)]"   ,}, "File hợp lệ, không thấy lỗi quan hệ."       )
-            )
-            , React.createElement('div', { className: "mt-3 flex flex-wrap gap-2"   ,}
-              , React.createElement('button', { type: "button", onClick: props.onConfirmImport,
-                disabled: preview.errors.length > 0 || props.busy,
-                className: "min-h-[52px] rounded-lg bg-[var(--green)] px-4 text-base font-bold text-white disabled:opacity-50"       ,}
-                , preview.mode === "update" ? "Cập nhật nối tiếp từ file này" : "Ghi đè bằng file này"
-              )
-              , React.createElement('button', { type: "button", onClick: props.onCancelImport,
-                className: "min-h-[52px] rounded-lg border border-[var(--line)] bg-white px-4 text-base font-semibold"       ,}, "Bỏ qua"
-
-              )
-            )
-          )
-        )
-      )
-    )
-  );
-}
-
-/* ================= Biểu mẫu thêm / sửa ================= */
-
-function PersonForm(props
-
-
-
-) {
-  const { draft, people } = props;
-  const p = draft.person;
-  const kind = kindOf(p);
-  const set = (patch) => props.onChange({ ...p, ...patch });
-  const numOrUndef = (v) => {
-    const n = Number(v);
-    return v.trim() && Number.isFinite(n) ? n : undefined;
-  };
-  const bloodPeople = people.filter((x) => kindOf(x) === "blood" && x.id !== p.id);
-  const rootPeople = people.filter((x) => kindOf(x) === "blood" && !x.bloodParentId && x.id !== p.id);
-  const spousePeople = people.filter((x) => kindOf(x) === "spouse");
-  const otherOptions = p.bloodParentId ? spousesOf(people, p.bloodParentId) : [];
-  const supplementChild = draft.supplementChildId
-    ? mapOf(people).get(draft.supplementChildId) : undefined;
-
-  const inputCls = "min-h-[50px] w-full rounded-lg border border-[var(--line)] bg-white px-3 py-2.5 text-base";
-  const labelCls = "mb-1 block text-[15px] font-semibold";
-
-  return (
-    React.createElement('div', { className: "fixed inset-0 z-50 overflow-y-auto bg-black/45 px-3 pb-6 pt-[max(1rem,var(--safe-area-inset-top))]"       ,}
-      , React.createElement('div', { className: "flex min-h-full items-start justify-center py-2"    ,}
-        , React.createElement('div', { className: "w-full max-w-xl rounded-2xl bg-white p-5 shadow-2xl"     ,}
-          , React.createElement('div', { className: "flex items-start justify-between gap-2"   ,}
-            , React.createElement('h2', { className: "text-lg font-extrabold leading-snug text-[var(--green-dark)] [overflow-wrap:anywhere]"    ,}, draft.title)
-            , React.createElement('button', { type: "button", 'aria-label': "Đóng biểu mẫu"  , onClick: props.onCancel,
-              className: "shrink-0 rounded-full border border-[var(--line)] px-2.5 py-1 text-lg font-extrabold leading-none"        , title: "Đóng",}, "✕")
-          )
-          , React.createElement('p', { className: "mt-1 text-sm text-[var(--muted)]"  ,}
-            , kind === "blood" ? "Người trong họ" : kind === "spouse" ? "Vợ/chồng" : "Con riêng, không mã cây"
-          )
-
-          , React.createElement('div', { className: "mt-3 grid gap-3 sm:grid-cols-2"   ,}
-            , React.createElement('label', { className: "sm:col-span-2",}
-              , React.createElement('span', { className: labelCls,}, "Họ tên *"  )
-              , React.createElement('input', { 'aria-label': "Họ tên" , value: p.name, onChange: (e) => set({ name: e.target.value }),
-                className: inputCls, placeholder: "Ví dụ: Nguyễn Văn An"    ,} )
-            )
-            , React.createElement('label', null
-              , React.createElement('span', { className: labelCls,}, "Giới tính" )
-              , React.createElement('select', { 'aria-label': "Giới tính" , value: p.gender,
-                onChange: (e) => set({ gender: e.target.value  }), className: inputCls,}
-                , React.createElement('option', { value: "nam",}, "Nam")
-                , React.createElement('option', { value: "nu",}, "Nữ")
-              )
-            )
-            , React.createElement('label', null
-              , React.createElement('span', { className: labelCls,}, "Ngày giỗ âm lịch (ngày/tháng)"    )
-              , React.createElement('input', { 'aria-label': "Ngày giỗ âm lịch"   , value: _nullishCoalesce(p.gioAm, () => ( "")),
-                onChange: (e) => set({ gioAm: e.target.value || undefined }),
-                className: inputCls, placeholder: "Ví dụ: 12/3"  ,} )
-            )
-            , React.createElement('label', null
-              , React.createElement('span', { className: labelCls,}, "Năm sinh" )
-              , React.createElement('input', { 'aria-label': "Năm sinh" , inputMode: "numeric", value: _nullishCoalesce(p.birth, () => ( "")),
-                onChange: (e) => set({ birth: numOrUndef(e.target.value) }), className: inputCls, placeholder: "1975",} )
-            )
-            , React.createElement('label', null
-              , React.createElement('span', { className: labelCls,}, "Năm mất (trống nếu còn sống)"     )
-              , React.createElement('input', { 'aria-label': "Năm mất" , inputMode: "numeric", value: _nullishCoalesce(p.death, () => ( "")),
-                onChange: (e) => set({ death: numOrUndef(e.target.value) }), className: inputCls, placeholder: "2018",} )
-            )
-
-            , draft.childContext && (
-              React.createElement('label', { className: "flex min-h-[50px] items-center gap-2.5 text-base font-medium sm:col-span-2"      ,}
-                , React.createElement('input', { type: "checkbox", checked: kind === "step", disabled: !draft.childContext.stepParentId,
-                  className: "h-6 w-6 accent-[#14532d]",
-                  onChange: (e) => e.target.checked
-                    ? set({ stepParentId: draft.childContext.stepParentId, bloodParentId: undefined, otherParentId: undefined, birthOrder: undefined, adopted: undefined })
-                    : set({ stepParentId: undefined, bloodParentId: draft.childContext.bloodParentId, otherParentId: draft.childContext.otherParentId, birthOrder: draft.childContext.birthOrder }),} )
-                , "Con riêng của vợ/chồng" , !draft.childContext.stepParentId ? " (chưa có vợ/chồng nên không chọn được)" : ""
-              )
-            )
-            , kind === "blood" && !draft.supplementChildId && !draft.askSupplementChild && (
-              React.createElement(React.Fragment, null
-                , React.createElement('label', { className: "sm:col-span-2",}
-                  , React.createElement('span', { className: labelCls,}, "Cha/mẹ huyết thống (trống = đầu nhánh)"      )
-                  , React.createElement('select', { 'aria-label': "Cha mẹ huyết thống"   , value: _nullishCoalesce(p.bloodParentId, () => ( "")),
-                    onChange: (e) => set({ bloodParentId: e.target.value || undefined, otherParentId: undefined }),
-                    className: inputCls,}
-                    , React.createElement('option', { value: "",}, "— Đầu nhánh, chưa có —"     )
-                    , bloodPeople.map((x) => (
-                      React.createElement('option', { key: x.id, value: x.id,}, codeName(people, x))
-                    ))
-                  )
-                )
-                , p.bloodParentId && (
-                  React.createElement(React.Fragment, null
-                    , React.createElement('label', null
-                      , React.createElement('span', { className: labelCls,}, "Cha/mẹ còn lại (vợ/chồng của người trên)"      )
-                      , React.createElement('select', { 'aria-label': "Cha mẹ còn lại"   , value: _nullishCoalesce(p.otherParentId, () => ( "")),
-                        onChange: (e) => set({ otherParentId: e.target.value || undefined }), className: inputCls,}
-                        , React.createElement('option', { value: "",}, "— Chưa rõ / không ghi —"      )
-                        , otherOptions.map((x) => (
-                          React.createElement('option', { key: x.id, value: x.id,}, codeName(people, x), " (" , spouseRole(people, x), ")")
-                        ))
-                      )
-                    )
-                    , React.createElement('label', null
-                      , React.createElement('span', { className: labelCls,}, "Thứ tự sinh trong cùng một bà mẹ *"       )
-                      , React.createElement('input', { 'aria-label': "Thứ tự sinh"  , inputMode: "numeric", value: _nullishCoalesce(p.birthOrder, () => ( "")),
-                        onChange: (e) => set({ birthOrder: numOrUndef(e.target.value) }), className: inputCls,} )
-                    )
-                    , React.createElement('label', { className: "flex min-h-[50px] items-center gap-2.5 text-base font-medium sm:col-span-2"      ,}
-                      , React.createElement('input', { type: "checkbox", checked: !!p.adopted, className: "h-6 w-6 accent-[#14532d]"  ,
-                        onChange: (e) => set({ adopted: e.target.checked || undefined }),} ), "Con nuôi (như con đẻ trong cây)"
-
-                    )
-                  )
-                )
-              )
-            )
-
-            , draft.askSupplementChild && (
-              React.createElement('label', { className: "sm:col-span-2",}
-                , React.createElement('span', { className: labelCls,}, "Người mới là cha/mẹ huyết thống của người nào ở đầu nhánh hiện tại? *"              )
-                , React.createElement('select', { 'aria-label': "Người con ở đầu nhánh hiện tại"      , value: _nullishCoalesce(draft.supplementChildId, () => ( "")),
-                  onChange: (e) => props.onChange(p, undefined, undefined, e.target.value),
-                  className: inputCls,}
-                  , React.createElement('option', { value: "",}, "— Chọn người ở đầu nhánh hiện tại —"        )
-                  , rootPeople.map((x) => (
-                    React.createElement('option', { key: x.id, value: x.id,}, codeName(people, x), " · "  , years(x))
-                  ))
-                )
-                , React.createElement('span', { className: "mt-1 block text-sm leading-relaxed text-[var(--muted)]"    ,}, "Bắt buộc chọn trước khi lưu: người mới sẽ nằm phía trên người được chọn, có đường nối xuống và mã cây tính lại từ gốc mới — không đứng riêng thành ô không liên hệ."
-
-
-                )
-              )
-            )
-
-            , draft.supplementChildId && supplementChild && (
-              React.createElement('div', { className: "rounded-lg bg-[var(--surface-2)] px-3 py-2.5 text-[15px] leading-relaxed sm:col-span-2"      ,}, "Người này sẽ thành cha/mẹ huyết thống của"
-                       , " "
-                , React.createElement('strong', null, supplementChild.name), " (đang là đầu nhánh, trường huyết thống đang trống sẽ được điền)."
-                , React.createElement('label', { className: "mt-2 block" ,}
-                  , React.createElement('span', { className: labelCls,}, "Thứ tự sinh của "    , supplementChild.name, " trong anh chị em *"     )
-                  , React.createElement('input', { 'aria-label': "Thứ tự sinh của người con hiện tại"       , inputMode: "numeric",
-                    value: _nullishCoalesce(draft.supplementChildOrder, () => ( "")),
-                    onChange: (e) => props.onChange(p, numOrUndef(e.target.value)),
-                    className: inputCls,} )
-                )
-                , React.createElement('label', { className: "mt-2 block" ,}
-                  , React.createElement('span', { className: labelCls,}, "Họ tên "
-                      , p.gender === "nam" ? "vợ" : "chồng", " của người bổ sung (cha/mẹ còn lại, để trống nếu chưa rõ)"
-                  )
-                  , React.createElement('input', { 'aria-label': "Họ tên vợ chồng của người bổ sung"       ,
-                    value: _nullishCoalesce(draft.supplementSpouseName, () => ( "")),
-                    onChange: (e) => props.onChange(p, undefined, e.target.value),
-                    className: inputCls, placeholder: "Ví dụ: Trần Thị Lan"    ,} )
-                )
-                , React.createElement('p', { className: "mt-1.5 text-sm text-[var(--muted)]"  ,}, "Nếu nhập tên vợ/chồng ở trên, hồ sơ đó được tạo luôn và gắn làm cha/mẹ còn lại của "
-                                     , supplementChild.name, "."
-                )
-              )
-            )
-
-            , kind === "spouse" && (
-              React.createElement(React.Fragment, null
-                , React.createElement('label', null
-                  , React.createElement('span', { className: labelCls,}, "Vợ/chồng của người trong họ"    )
-                  , React.createElement('select', { 'aria-label': "Người trong họ"  , value: _nullishCoalesce(p.spouseOfId, () => ( "")),
-                    onChange: (e) => set({ spouseOfId: e.target.value }), className: inputCls,}
-                    , bloodPeople.map((x) => (
-                      React.createElement('option', { key: x.id, value: x.id,}, codeName(people, x))
-                    ))
-                  )
-                )
-                , React.createElement('label', null
-                  , React.createElement('span', { className: labelCls,}, "Thứ tự vợ/chồng"  )
-                  , React.createElement('select', { 'aria-label': "Thứ tự vợ chồng"   , value: _nullishCoalesce(p.spouseOrder, () => ( 1)),
-                    onChange: (e) => set({ spouseOrder: Number(e.target.value)  }), className: inputCls,}
-                    , React.createElement('option', { value: 1,}, "A — thứ 1"   )
-                    , React.createElement('option', { value: 2,}, "B — thứ 2"   )
-                    , React.createElement('option', { value: 3,}, "C — thứ 3"   )
-                  )
-                )
-                , React.createElement('label', { className: "block"  ,}
-                  , React.createElement('span', { className: labelCls,}, "Cả / thứ" )
-                  , React.createElement('select', { 'aria-label': "Cả hoặc thứ", value: p.spouseRank || "",
-                      onChange: (e) => set({ spouseRank: e.target.value || undefined }),
-                      className: inputCls,}
-                    , React.createElement('option', { value: "",}, "Chưa ghi" )
-                    , React.createElement('option', { value: "ca",}, "Cả" )
-                    , React.createElement('option', { value: "thu",}, "Thứ" )
-                  )
-                  , React.createElement('span', { className: "mt-1 block text-sm text-[var(--muted)]"  ,}, "Để gọi Mẹ cả / Mẹ thứ, Bà cả / Bà thứ… khi cha, ông có nhiều vợ." )
-                )
-                , React.createElement('label', { className: "flex min-h-[50px] items-center gap-2.5 text-base font-medium sm:col-span-2"      ,}
-                  , React.createElement('input', { type: "checkbox", checked: !!p.divorced, className: "h-6 w-6 accent-[#14532d]"  ,
-                    onChange: (e) => set({ divorced: e.target.checked || undefined }),} ), "Đã ly hôn (hiện dòng “Đã ly hôn” trong ô tên)"
-
-                )
-              )
-            )
-
-            , kind === "step" && (
-              React.createElement('label', { className: "sm:col-span-2",}
-                , React.createElement('span', { className: labelCls,}, "Con riêng của vợ/chồng"   )
-                , React.createElement('select', { 'aria-label': "Vợ chồng liên kết"   , value: _nullishCoalesce(p.stepParentId, () => ( "")),
-                  onChange: (e) => set({ stepParentId: e.target.value }), className: inputCls,}
-                  , spousePeople.map((x) => (
-                    React.createElement('option', { key: x.id, value: x.id,}, codeName(people, x), " (" , spouseRole(people, x), ")")
-                  ))
-                )
-              )
-            )
-
-            , React.createElement('label', { className: "sm:col-span-2",}
-              , React.createElement('span', { className: labelCls,}, "Ghi chú" )
-              , React.createElement('textarea', { 'aria-label': "Ghi chú" , value: _nullishCoalesce(p.note, () => ( "")), rows: 3,
-                onChange: (e) => set({ note: e.target.value || undefined }),
-                className: "w-full rounded-lg border border-[var(--line)] bg-white px-3 py-2.5 text-base"       ,
-                placeholder: "Hiện trong vùng thông tin dưới cùng và chi tiết người."          ,} )
-            )
-          )
-
-          , props.errors.length > 0 && (
-            React.createElement('ul', { className: "mt-3 list-disc space-y-1 rounded-lg bg-[#fbeae7] px-6 py-2.5 text-[15px] font-medium text-[var(--danger)]"         ,}
-              , props.errors.map((e, i) => React.createElement('li', { key: i,}, e))
-            )
-          )
-
-          , React.createElement('div', { className: "mt-4 grid grid-cols-2 gap-2"   ,}
-            , React.createElement('button', { type: "button", onClick: props.onCancel, disabled: props.busy,
-              className: "min-h-[54px] rounded-lg border-2 border-[var(--line)] bg-white text-base font-bold"      ,}, "Hủy")
-            , React.createElement('button', { type: "button", onClick: props.onSave, disabled: props.busy,
-              className: "inline-flex min-h-[54px] items-center justify-center gap-1.5 rounded-lg bg-[var(--green)] text-base font-bold text-white disabled:opacity-60"          ,}
-              , React.createElement(Save, { size: 18,} ), " " , props.busy ? "Đang lưu…" : "Lưu hồ sơ"
-            )
-          )
-        )
-      )
-    )
-  );
-}
-
-/* ================= Biểu mẫu thêm cha, mẹ =================
-   Nhập cha và/hoặc mẹ. Đã có cha hoặc mẹ thì chỉ hiện mục người còn thiếu,
-   không ghi đè người đã có. */
-
-function ParentsForm(props
-
-
-) {
-  const { draft, people } = props;
-  const child = mapOf(people).get(draft.childId);
-  const existing = child ? parentsOf(people, child) : {};
-  const bothExist = !!existing.father && !!existing.mother;
-  const inputCls = "min-h-[50px] w-full rounded-lg border border-[var(--line)] bg-white px-3 py-2.5 text-base";
-  const labelCls = "mb-1 block text-[15px] font-semibold";
-  const numOrUndef = (v) => {
-    const n = Number(v);
-    return v.trim() && Number.isFinite(n) ? n : undefined;
-  };
-
-  const parentSection = (which, title) => {
-    const input = draft[which];
-    const set = (patch) =>
-      props.onChange({ ...draft, [which]: { ...input, ...patch } });
-    return (
-      React.createElement('fieldset', { className: "rounded-xl border border-[var(--line)] bg-[var(--surface-2)] p-3.5"    ,}
-        , React.createElement('legend', { className: "px-1 text-base font-extrabold text-[var(--green-dark)]"   ,}, title)
-        , React.createElement('div', { className: "grid gap-3 sm:grid-cols-2"  ,}
-          , React.createElement('label', { className: "sm:col-span-2",}
-            , React.createElement('span', { className: labelCls,}, "Họ tên "  , title.toLowerCase())
-            , React.createElement('input', { 'aria-label': `Họ tên ${title.toLowerCase()}`, value: input.name,
-              onChange: (e) => set({ name: e.target.value }),
-              className: inputCls, placeholder: which === "father" ? "Ví dụ: Nguyễn Văn Phúc" : "Ví dụ: Trần Thị Lan",} )
-          )
-          , React.createElement('label', null
-            , React.createElement('span', { className: labelCls,}, "Năm sinh" )
-            , React.createElement('input', { 'aria-label': `Năm sinh ${title.toLowerCase()}`, inputMode: "numeric", value: _nullishCoalesce(input.birth, () => ( "")),
-              onChange: (e) => set({ birth: numOrUndef(e.target.value) }), className: inputCls, placeholder: "1870",} )
-          )
-          , React.createElement('label', null
-            , React.createElement('span', { className: labelCls,}, "Năm mất (trống nếu còn sống)"     )
-            , React.createElement('input', { 'aria-label': `Năm mất ${title.toLowerCase()}`, inputMode: "numeric", value: _nullishCoalesce(input.death, () => ( "")),
-              onChange: (e) => set({ death: numOrUndef(e.target.value) }), className: inputCls, placeholder: "1945",} )
-          )
-          , React.createElement('label', null
-            , React.createElement('span', { className: labelCls,}, "Ngày giỗ âm lịch (ngày/tháng)"    )
-            , React.createElement('input', { 'aria-label': `Ngày giỗ âm lịch ${title.toLowerCase()}`, value: _nullishCoalesce(input.gioAm, () => ( "")),
-              onChange: (e) => set({ gioAm: e.target.value || undefined }),
-              className: inputCls, placeholder: "Ví dụ: 12/3"  ,} )
-          )
-          , React.createElement('label', null
-            , React.createElement('span', { className: labelCls,}, "Ghi chú" )
-            , React.createElement('input', { 'aria-label': `Ghi chú ${title.toLowerCase()}`, value: _nullishCoalesce(input.note, () => ( "")),
-              onChange: (e) => set({ note: e.target.value || undefined }), className: inputCls,} )
-          )
-        )
-      )
-    );
-  };
-
-  return (
-    React.createElement('div', { className: "fixed inset-0 z-50 overflow-y-auto bg-black/45 px-3 pb-6 pt-[max(1rem,var(--safe-area-inset-top))]"       ,}
-      , React.createElement('div', { className: "flex min-h-full items-start justify-center py-2"    ,}
-        , React.createElement('div', { className: "w-full max-w-xl rounded-2xl bg-white p-5 shadow-2xl"     ,}
-          , React.createElement('div', { className: "flex items-start justify-between gap-2"   ,}
-            , React.createElement('h2', { className: "text-lg font-extrabold leading-snug text-[var(--green-dark)] [overflow-wrap:anywhere]"    ,}, "Thêm cha, mẹ cho "
-                  , _nullishCoalesce(_optionalChain([child, 'optionalAccess', _161 => _161.name]), () => ( ""))
-            )
-            , React.createElement('button', { type: "button", 'aria-label': "Đóng biểu mẫu thêm cha mẹ"     , onClick: props.onCancel,
-              className: "shrink-0 rounded-full border border-[var(--line)] px-2.5 py-1 text-lg font-extrabold leading-none"        , title: "Đóng",}, "✕")
-          )
-          , bothExist ? (
-            React.createElement('p', { className: "mt-2 text-[15px] leading-relaxed"  ,}
-              , _optionalChain([child, 'optionalAccess', _162 => _162.name]), " đã có cả cha ("     , React.createElement('strong', null, existing.father.name), ") và mẹ ("
-              , React.createElement('strong', null, existing.mother.name), ") trong dữ liệu nên không thêm nữa, để không ghi đè người đã có. Muốn đổi, hãy sửa trực tiếp hồ sơ cha/mẹ."
-
-            )
-          ) : (
-            React.createElement(React.Fragment, null
-              , React.createElement('p', { className: "mt-1 text-[15px] leading-relaxed"  ,}
-                , existing.father && React.createElement(React.Fragment, null, "Đã có cha: "   , React.createElement('strong', null, existing.father.name), " — chỉ bổ sung mẹ còn thiếu. "        )
-                , existing.mother && React.createElement(React.Fragment, null, "Đã có mẹ: "   , React.createElement('strong', null, existing.mother.name), " — chỉ bổ sung cha còn thiếu. "        )
-                , !existing.father && !existing.mother && (
-                  React.createElement(React.Fragment, null, "Nhập cha, mẹ hoặc cả hai; để trống họ tên người chưa rõ. Cha mẹ mới sẽ hiện trên đầu sơ đồ, "
-                           , _optionalChain([child, 'optionalAccess', _163 => _163.name]), " lùi xuống một đời."    )
-                )
-              )
-              , React.createElement('div', { className: "mt-3 space-y-3" ,}
-                , !existing.father && parentSection("father", "Cha")
-                , !existing.mother && parentSection("mother", "Mẹ")
-              )
-            )
-          )
-          , props.errors.length > 0 && (
-            React.createElement('ul', { className: "mt-3 list-disc space-y-1 rounded-lg bg-[#fbeae7] px-6 py-2.5 text-[15px] font-medium text-[var(--danger)]"         ,}
-              , props.errors.map((e, i) => React.createElement('li', { key: i,}, e))
-            )
-          )
-          , React.createElement('div', { className: "mt-4 grid grid-cols-2 gap-2"   ,}
-            , React.createElement('button', { type: "button", onClick: props.onCancel, disabled: props.busy,
-              className: "min-h-[54px] rounded-lg border-2 border-[var(--line)] bg-white text-base font-bold"      ,}
-              , bothExist ? "Đóng" : "Hủy"
-            )
-            , !bothExist && (
-              React.createElement('button', { type: "button", onClick: props.onSave, disabled: props.busy,
-                className: "inline-flex min-h-[54px] items-center justify-center gap-1.5 rounded-lg bg-[var(--green)] text-base font-bold text-white disabled:opacity-60"          ,}
-                , React.createElement(Save, { size: 18,} ), " " , props.busy ? "Đang lưu…" : "Lưu cha, mẹ"
-              )
-            )
-          )
-        )
-      )
-    )
-  );
-}
-
-/* ================= Biểu mẫu thêm anh, chị, em ================= */
-
-function SiblingForm(props
-
-
-) {
-  const { draft, people } = props;
-  const p = draft.person;
-  const target = mapOf(people).get(draft.targetId);
-  const set = (patch) => props.onChange({ ...p, ...patch });
-  const inputCls = "min-h-[50px] w-full rounded-lg border border-[var(--line)] bg-white px-3 py-2.5 text-base";
-  const labelCls = "mb-1 block text-[15px] font-semibold";
-  const numOrUndef = (v) => {
-    const n = Number(v);
-    return v.trim() && Number.isFinite(n) ? n : undefined;
-  };
-
-  return (
-    React.createElement('div', { className: "fixed inset-0 z-50 overflow-y-auto bg-black/45 px-3 pb-6 pt-[max(1rem,var(--safe-area-inset-top))]"       ,}
-      , React.createElement('div', { className: "flex min-h-full items-start justify-center py-2"    ,}
-        , React.createElement('div', { className: "w-full max-w-xl rounded-2xl bg-white p-5 shadow-2xl"     ,}
-          , React.createElement('div', { className: "flex items-start justify-between gap-2"   ,}
-            , React.createElement('h2', { className: "text-lg font-extrabold leading-snug text-[var(--green-dark)] [overflow-wrap:anywhere]"    ,}, "Thêm anh, chị, em cho "
-                   , _nullishCoalesce(_optionalChain([target, 'optionalAccess', _164 => _164.name]), () => ( ""))
-            )
-            , React.createElement('button', { type: "button", 'aria-label': "Đóng biểu mẫu thêm anh chị em"      , onClick: props.onCancel,
-              className: "shrink-0 rounded-full border border-[var(--line)] px-2.5 py-1 text-lg font-extrabold leading-none"        , title: "Đóng",}, "✕")
-          )
-          , React.createElement('p', { className: "mt-1 text-[15px] leading-relaxed"  ,}
-            , _optionalChain([target, 'optionalAccess', _165 => _165.bloodParentId])
-              ? React.createElement(React.Fragment, null, "Người mới dùng chung cha mẹ với "       , target.name, " và hiện cùng hàng anh em theo thứ tự sinh."          )
-              : React.createElement(React.Fragment, null, _optionalChain([target, 'optionalAccess', _166 => _166.name]), " chưa có cha mẹ trong dữ liệu: người mới hiện cạnh "            , _optionalChain([target, 'optionalAccess', _167 => _167.name]), " ở hàng trên cùng của sơ đồ, cùng đời, không tạo ô cha mẹ giả."
-                             )
-          )
-          , React.createElement('div', { className: "mt-3 grid gap-3 sm:grid-cols-2"   ,}
-            , React.createElement('label', { className: "sm:col-span-2",}
-              , React.createElement('span', { className: labelCls,}, "Họ tên *"  )
-              , React.createElement('input', { 'aria-label': "Họ tên anh chị em"    , value: p.name,
-                onChange: (e) => set({ name: e.target.value }),
-                className: inputCls, placeholder: "Ví dụ: Nguyễn Văn An"    ,} )
-            )
-            , React.createElement('label', null
-              , React.createElement('span', { className: labelCls,}, "Giới tính" )
-              , React.createElement('select', { 'aria-label': "Giới tính anh chị em"    , value: p.gender,
-                onChange: (e) => set({ gender: e.target.value  }), className: inputCls,}
-                , React.createElement('option', { value: "nam",}, "Nam")
-                , React.createElement('option', { value: "nu",}, "Nữ")
-              )
-            )
-            , React.createElement('label', null
-              , React.createElement('span', { className: labelCls,}, "Thứ tự sinh trong cùng một bà mẹ *"       )
-              , React.createElement('input', { 'aria-label': "Thứ tự sinh anh chị em"     , inputMode: "numeric", value: _nullishCoalesce(p.birthOrder, () => ( "")),
-                onChange: (e) => set({ birthOrder: numOrUndef(e.target.value) }), className: inputCls,} )
-            )
-            , React.createElement('label', null
-              , React.createElement('span', { className: labelCls,}, "Năm sinh" )
-              , React.createElement('input', { 'aria-label': "Năm sinh anh chị em"    , inputMode: "numeric", value: _nullishCoalesce(p.birth, () => ( "")),
-                onChange: (e) => set({ birth: numOrUndef(e.target.value) }), className: inputCls, placeholder: "1975",} )
-            )
-            , React.createElement('label', null
-              , React.createElement('span', { className: labelCls,}, "Năm mất (trống nếu còn sống)"     )
-              , React.createElement('input', { 'aria-label': "Năm mất anh chị em"    , inputMode: "numeric", value: _nullishCoalesce(p.death, () => ( "")),
-                onChange: (e) => set({ death: numOrUndef(e.target.value) }), className: inputCls, placeholder: "2018",} )
-            )
-            , React.createElement('label', null
-              , React.createElement('span', { className: labelCls,}, "Ngày giỗ âm lịch (ngày/tháng)"    )
-              , React.createElement('input', { 'aria-label': "Ngày giỗ âm lịch anh chị em"      , value: _nullishCoalesce(p.gioAm, () => ( "")),
-                onChange: (e) => set({ gioAm: e.target.value || undefined }),
-                className: inputCls, placeholder: "Ví dụ: 12/3"  ,} )
-            )
-            , React.createElement('label', { className: "flex min-h-[50px] items-center gap-2.5 text-base font-medium"     ,}
-              , React.createElement('input', { type: "checkbox", checked: !!p.adopted, className: "h-6 w-6 accent-[#14532d]"  ,
-                onChange: (e) => set({ adopted: e.target.checked || undefined }),} ), "Con nuôi (như con đẻ trong cây)"
-
-            )
-            , React.createElement('label', { className: "sm:col-span-2",}
-              , React.createElement('span', { className: labelCls,}, "Ghi chú" )
-              , React.createElement('textarea', { 'aria-label': "Ghi chú anh chị em"    , value: _nullishCoalesce(p.note, () => ( "")), rows: 3,
-                onChange: (e) => set({ note: e.target.value || undefined }),
-                className: "w-full rounded-lg border border-[var(--line)] bg-white px-3 py-2.5 text-base"       ,} )
-            )
-          )
-          , props.errors.length > 0 && (
-            React.createElement('ul', { className: "mt-3 list-disc space-y-1 rounded-lg bg-[#fbeae7] px-6 py-2.5 text-[15px] font-medium text-[var(--danger)]"         ,}
-              , props.errors.map((e, i) => React.createElement('li', { key: i,}, e))
-            )
-          )
-          , React.createElement('div', { className: "mt-4 grid grid-cols-2 gap-2"   ,}
-            , React.createElement('button', { type: "button", onClick: props.onCancel, disabled: props.busy,
-              className: "min-h-[54px] rounded-lg border-2 border-[var(--line)] bg-white text-base font-bold"      ,}, "Hủy")
-            , React.createElement('button', { type: "button", onClick: props.onSave, disabled: props.busy,
-              className: "inline-flex min-h-[54px] items-center justify-center gap-1.5 rounded-lg bg-[var(--green)] text-base font-bold text-white disabled:opacity-60"          ,}
-              , React.createElement(Save, { size: 18,} ), " " , props.busy ? "Đang lưu…" : "Lưu anh, chị, em"
-            )
-          )
-        )
-      )
-    )
-  );
-}
 
 ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(App, null));
 
@@ -6213,14 +3957,14 @@ ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(
  +'<div id="sgB" style="display:none;border:1px solid #14532d;border-radius:8px;margin-top:4px;overflow-y:auto;max-height:264px;background:#fff"></div>'
  +'<div id="sgN" style="font-size:13px;color:#5b6b5f;margin-top:4px"></div>'
  +'<input id="sgH" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px">'
- +'<div style="display:flex;gap:8px;margin-top:16px"><button id="sgS" type="button" style="flex:1;min-height:46px;border:2px solid #14532d;background:#14532d;color:#fff;border-radius:9px;font-size:15px;font-weight:700">Gửi</button>'
+ +'<div id="sgRow" style="display:flex;gap:8px;margin-top:16px"><button id="sgS" type="button" style="flex:1;min-height:46px;border:2px solid #14532d;background:#14532d;color:#fff;border-radius:9px;font-size:15px;font-weight:700">Gửi</button>'
  +'<button id="sgX" type="button" style="flex:1;min-height:46px;border:2px solid #b9c8bc;background:#fff;border-radius:9px;font-size:15px;font-weight:700">Hủy</button></div></div>'
  +'<form id="sgF" action="https://docs.google.com/forms/d/e/1FAIpQLSd6bM6u2lEhkTwLjTFWjUQd106T8oemGOdWJYrU--ZyUjClng/formResponse" method="POST" target="sgFr" style="display:none"><input name="entry.1860297199" id="sgSender"><input name="entry.1004829506" id="sgBody"></form>'
  +'<iframe name="sgFr" id="sgFr" style="display:none"></iframe>';
  document.body.appendChild(ov);
  var c=ov.querySelector('#sgC'),box=ov.querySelector('#sgB'),cnt=ov.querySelector('#sgN');
  function norm(s){return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d');}
- window.__openSuggest=function(name,ns){sender=name;names=ns||[];ov.querySelector('#sgT').textContent='💬 Đề xuất của: '+name;c.value='';box.style.display='none';cnt.textContent='';ov.style.display='flex';setTimeout(function(){c.focus();},50);};
+ window.__openSuggest=function(name,ns,info){if(info&&(info.death||info.gioAm)){alert('Không gửi đề xuất nhân danh '+name+' được, vì '+name+' đã mất. Anh/chị mở ô của mình rồi bấm Đề xuất nhé.');return;}var age=info&&info.birth?new Date().getFullYear()-info.birth:null;if(age!==null&&age<6){alert('Không gửi đề xuất nhân danh '+name+' được, vì '+name+' mới '+age+' tuổi, chưa biết chữ. Anh/chị mở ô của mình rồi bấm Đề xuất nhé.');return;}sender=name;names=ns||[];ov.querySelector('#sgH').value='';renderFooter();ov.querySelector('#sgT').textContent='💬 Đề xuất của: '+name;c.value='';box.style.display='none';cnt.textContent='';ov.style.display='flex';setTimeout(function(){c.focus();},50);};
  ov.querySelector('#sgX').onclick=function(){if(Date.now()-(window.__sgPickAt||0)<500)return;ov.style.display='none';};
  ov.addEventListener('click',function(e){if(e.target===ov&&Date.now()-(window.__sgPickAt||0)>=500)ov.style.display='none';});
  c.addEventListener('input',function(){
@@ -6250,19 +3994,26 @@ ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(
    alert(publicNotice?'Đã đăng thông báo cho cả họ xem.':'Đã gửi riêng cho quản phả, cảm ơn anh/chị.');};
   ov.querySelector('#sgFr').onload=finish;ov.querySelector('#sgF').submit();setTimeout(finish,3000);
  }
- ov.querySelector('#sgS').onclick=function(){
-  var text=c.value.trim();if(ov.querySelector('#sgH').value)return;
-  if(!text){alert('Anh/chị gõ nội dung trước đã.');return;}
-  var row=this.parentNode;row.innerHTML='';
-  [['📢 Thông báo công khai',function(){sgSend(true);}],['✉ Gửi riêng cho quản phả',function(){sgSend(false);}],['Hủy',function(){ov.style.display='none';}]].forEach(function(it){
-   var b=document.createElement('button');b.type='button';b.textContent=it[0];
-   b.style.cssText='flex:1;min-height:52px;border:2px solid #14532d;border-radius:9px;font-size:15px;font-weight:700;background:#fff;color:#0b3d24;padding:6px';
-   b.onclick=it[1];row.appendChild(b);});
- };
+ function renderFooter(){
+  var row=ov.querySelector('#sgRow'); if(!row)return;
+  row.innerHTML='<button id="sgS" type="button" style="flex:1;min-height:46px;border:2px solid #14532d;background:#14532d;color:#fff;border-radius:9px;font-size:15px;font-weight:700">Gửi</button>'
+   +'<button id="sgX" type="button" style="flex:1;min-height:46px;border:2px solid #b9c8bc;background:#fff;border-radius:9px;font-size:15px;font-weight:700">Hủy</button>';
+  ov.querySelector('#sgX').onclick=function(){if(Date.now()-(window.__sgPickAt||0)<500)return;ov.style.display='none';};
+  ov.querySelector('#sgS').onclick=function(){
+   var text=c.value.trim();
+   if(!text){alert('Anh/chị gõ nội dung trước đã.');return;}
+   row.innerHTML='';
+   [['📢 Thông báo công khai',function(){sgSend(true);}],['✉ Gửi riêng cho quản phả',function(){sgSend(false);}],['Hủy',function(){ov.style.display='none';}]].forEach(function(it){
+    var b=document.createElement('button');b.type='button';b.textContent=it[0];
+    b.style.cssText='flex:1;min-height:52px;border:2px solid #14532d;border-radius:9px;font-size:15px;font-weight:700;background:#fff;color:#0b3d24;padding:6px';
+    b.onclick=it[1];row.appendChild(b);});
+  };
+ }
+ renderFooter();
 })();
 
 
-window.__viewProposals=function(){};
+
 </script><script>
 /* ===== Nút Thông báo (x-y giỗ): x thông báo công khai, y giỗ 7 ngày tới ===== */
 (function(){
